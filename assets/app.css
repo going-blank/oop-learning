@@ -1086,15 +1086,388 @@ body.pdf-open .topbar-left {
   flex-shrink: 0;
 }
 
-.disc-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.disc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .disc-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .disc-panel {
   margin-top: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--border-strong);
   background: var(--bg);
   font-size: 0.92em;
+}
+.disc-panel.disc-hint { border-left-color: var(--ink); }
+.disc-panel.disc-pitfall { border-left-color: var(--warn); background: var(--warn-soft); }
+.disc-panel.disc-ans { border-left-color: var(--accent); }
+.disc-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.82em;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.disc-panel.disc-pitfall .disc-panel-head { color: var(--warn); }
+.disc-panel.disc-ans .disc-panel-head { color: var(--accent-ink); }
+.disc-sec { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.disc-sec:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.disc-sec-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 0.86em;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.disc-expl-body ol, .disc-expl-body ul { margin: 6px 0; padding-left: 20px; }
+.disc-expl-body li { margin-bottom: 4px; }
+.disc-expl-body p:first-child { margin-top: 0; }
+.disc-expl-body p:last-child { margin-bottom: 0; }
+
+/* C++ Verification & Live Runner Output */
+.cpp-verify-box {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.cpp-verify-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.8em;
+}
+.cpp-verify-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cpp-terminal {
+  margin: 0;
+  padding: 10px 12px;
+  background: #141414;
+  color: #E8F5E9;
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cpp-terminal.is-err { color: #FCA5A5; }
+.cpp-terminal-meta {
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.74em;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+/* Subjective / Large-Question Interactive Answering Workspace */
+.subj-box {
+  margin: 12px 0 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 12px;
+}
+.subj-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.subj-title {
+  font-size: 0.8em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.subj-hint-inline { font-size: 0.78em; color: var(--muted); }
+
+/* Fill-in-the-blank Per-Blank Input Grid */
+.blank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.blank-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.blank-item.is-ok { border-color: var(--ok); background: var(--ok-soft); }
+.blank-item.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+.blank-item-row { display: flex; align-items: center; gap: 6px; }
+.blank-num {
+  min-width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  font-weight: 800;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.blank-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  border-radius: var(--radius);
+}
+.blank-input:focus { outline: none; border-color: var(--border-strong); }
+.blank-ref {
+  font-family: var(--font-mono);
+  font-size: 0.76em;
+  color: var(--muted);
+  word-break: break-all;
+}
+.blank-item.is-ok .blank-ref { color: var(--ok); }
+.blank-item.is-bad .blank-ref { color: var(--bad); }
+
+/* Subjective Textarea / Code Editor */
+.subj-textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.9em;
+  line-height: 1.55;
+  resize: vertical;
+  border-radius: var(--radius);
+}
+.subj-textarea.is-code {
+  min-height: 148px;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  tab-size: 2;
+}
+.subj-textarea:focus { outline: none; border-color: var(--border-strong); }
+
+/* Line-by-line Diff for read_code */
+.diff-box {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-x: auto;
+}
+.diff-summary {
+  padding: 6px 10px;
+  font-size: 0.82em;
+  font-weight: 700;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+.diff-table th, .diff-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.diff-table th { background: var(--bg); color: var(--muted); font-size: 0.85em; }
+.diff-row-ok { background: var(--ok-soft); }
+.diff-row-bad { background: var(--bad-soft); }
+
+/* Programming Self-Check Rubric Checklist */
+.rubric-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.rubric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.78em;
+  cursor: pointer;
+  user-select: none;
+}
+.rubric-chip input { margin: 0; accent-color: var(--ok); }
+.rubric-chip.checked { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+
+/* Subjective Action & 3-Tier Mastery Rating Bar */
+.subj-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.subj-btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.rate-label { font-size: 0.78em; font-weight: 800; color: var(--muted); margin-right: 2px; }
+.btn-warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); font-weight: 700; }
+.tag-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+
+/* Personal Per-Question Note Drawer */
+.q-note-panel {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.q-note-textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.88em;
+  resize: vertical;
+  border-radius: var(--radius);
+}
+.q-note-textarea:focus { outline: none; border-color: var(--border-strong); }
+
+/* Mature Quiz App UX: Focus Progress Bar, Enhanced Answer Sheet, Shortcut Popover */
+.focus-progress-track {
+  height: 3px;
+  width: 100%;
+  background: var(--surface-2);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.focus-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.focus-meta-cluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.streak-pill {
+  font-family: var(--font-mono);
+  font-size: 0.76em;
+  font-weight: 800;
+  padding: 2px 7px;
+  border: 1px solid var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.sheet-panel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.76em;
+  color: var(--muted);
+}
+.sheet-legend b { color: var(--ink); }
+.jump-dot { position: relative; }
+.jump-dot.partial { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+.jump-dot .dot-star {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.65em;
+  color: var(--accent);
+  line-height: 1;
+}
+.quiz-prefs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.8em;
+}
+.pref-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--muted);
+  user-select: none;
+}
+.pref-toggle input { margin: 0; accent-color: var(--accent); }
+.shortcut-panel {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 0.82em;
+}
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 14px;
+  margin-top: 6px;
+}
+.shortcut-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  font-weight: 700;
 }
 
 .q-footer {

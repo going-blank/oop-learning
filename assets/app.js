@@ -75,6 +75,8 @@ const app = {
   tab: 'curriculum',
   deviceId: localStorage.getItem(STORAGE_DEVICE_KEY) || '',
   serverMode: false,
+  cppRunnerAvailable: false,
+  cppCompiler: '',
   syncStatus: 'checking', // 'checking' | 'online' | 'syncing' | 'offline'
   syncError: '',
   devices: [],
@@ -110,10 +112,20 @@ const app = {
     quizAdvOpen: false,
     quizJumpOpen: false,
     quizMode: 'list', // 'list' | 'focus'
+    quizStudyMode: localStorage.getItem('oo_quiz_study_mode') || 'practice', // 'practice' | 'recite'
+    quizAutoNext: localStorage.getItem('oo_quiz_auto_next') === '1',
+    quizSheetFilter: 'all', // 'all' | 'todo' | 'wrong' | 'starred'
+    quizShortcutsOpen: false,
+    quizSessionStreak: 0,
+    quizAutoNextTimer: null,
     quizPage: 1,
     quizFocusIdx: 0,
     quizDisclosure: {}, // { [qid]: { h1, h2, ans, cpp } }
     quizVizOpen: {},    // { [qid]: boolean }
+    quizNoteOpen: {},   // { [qid]: boolean }
+    quizSubjChecked: {}, // { [qid]: boolean }
+    quizRubricChecks: {}, // { [qid]: { [idx]: boolean } }
+    cppRunState: {},    // { [qid]: { running, compiled, stdout, stderr, compileStderr, exitCode, elapsedMs, compiler, error, isUserCode } }
     lessonOpen: {},     // { [lid]: { example, stepIdx } }
     libSubTab: 'slides',
     slideSearch: '',
@@ -613,6 +625,8 @@ async function probeAndSyncInitial() {
     if (!info || !info.ok) throw new Error('Invalid /api/info');
 
     app.serverMode = true;
+    app.cppRunnerAvailable = Boolean(info.cppRunner);
+    app.cppCompiler = String(info.cppCompiler || '');
     app.devices = Array.isArray(info.devices) ? info.devices : [];
     if (!app.deviceId) {
       app.deviceId = info.defaultDeviceId || 'pc';
@@ -1211,10 +1225,272 @@ function countAdvancedFilters() {
   return c;
 }
 
+function normalizeCppToken(str) {
+  return String(str || '')
+    .replace(/`/g, '')
+    .replace(/（[^）]*）/g, '')
+    .replace(/\([^)]*现代[^)]*\)/g, '')
+    .trim()
+    .replace(/;+$/, '')
+    .replace(/\s*([*&:<>,()[\]=+-])\s*/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseFillBlanks(q) {
+  if (!q || q.question_type !== 'fill_blank') return [];
+  const raw = String(q.answer || '');
+  const matches = [...raw.matchAll(/([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s*([^\n①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]+)/g)];
+  if (!matches.length) return [];
+  return matches.map((m) => {
+    const marker = m[1];
+    const refFull = m[2].trim();
+    const mainClean = refFull.replace(/（[^）]*）/g, '').replace(/`/g, '').trim();
+    const variants = new Set();
+    if (mainClean) variants.add(normalizeCppToken(mainClean));
+    const altMatches = [...refFull.matchAll(/(?:或|填)\s*`?([^`）），,。]+)`?/g)];
+    altMatches.forEach((am) => {
+      const cleaned = am[1].replace(/也正确|均可|都对/g, '').trim();
+      if (cleaned) variants.add(normalizeCppToken(cleaned));
+    });
+    return { marker, refFull: refFull.replace(/`/g, ''), variants: Array.from(variants).filter(Boolean) };
+  });
+}
+
+function checkFillBlankMatch(userVal, blankSpec) {
+  const normUser = normalizeCppToken(userVal);
+  if (!normUser) return 'empty';
+  return blankSpec.variants.includes(normUser) ? 'ok' : 'bad';
+}
+
+function extractExpectedOutputLines(q) {
+  const ans = String(q.answer || '').trim();
+  const fenced = ans.match(/```(?:text)?\s*\n([\s\S]*?)\n```/);
+  if (fenced) {
+    return fenced[1].replace(/\r\n/g, '\n').split('\n').map((l) => l.trimEnd()).filter((l, i, arr) => !(i === arr.length - 1 && l === ''));
+  }
+  const lines = ans.replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+  const cleaned = lines.map((line) => {
+    let s = line
+      .replace(/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑴⑵⑶⑷⑸⑹⑺⑻⑼⑽]\s*/, '')
+      .replace(/^\d+\.\s*/, '')
+      .replace(/^（提示：(.*)）$/, '$1')
+      .replace(/`/g, '')
+      .trim();
+    return s;
+  }).filter(Boolean);
+  if (cleaned.length) return cleaned;
+  if (q.cpp_output) return String(q.cpp_output).split('\n');
+  return [];
+}
+
+function buildLineDiffHtml(userText, expectedLines) {
+  const userLines = String(userText || '').replace(/\r\n/g, '\n').split('\n');
+  while (userLines.length && !userLines[userLines.length - 1].trim()) userLines.pop();
+  const maxLen = Math.max(userLines.length, expectedLines.length);
+  if (!maxLen) return '';
+  let exactHits = 0;
+  const rows = [];
+  for (let i = 0; i < maxLen; i += 1) {
+    const u = userLines[i] ?? '';
+    const e = expectedLines[i] ?? '';
+    const ok = u.trim().replace(/\s+/g, ' ') === e.trim().replace(/\s+/g, ' ') && e !== '';
+    if (ok) exactHits += 1;
+    rows.push(`<tr class="${ok ? 'diff-row-ok' : 'diff-row-bad'}">
+      <td class="tabular" style="width:36px;color:var(--muted);">${i + 1}</td>
+      <td>${u ? escHtml(u) : '<span class="muted">(空)</span>'}</td>
+      <td>${e ? escHtml(e) : '<span class="muted">(无)</span>'}</td>
+    </tr>`);
+  }
+  return `<div class="diff-box">
+    <div class="diff-summary tabular">
+      <span>逐行比对结果：<strong>${exactHits} / ${expectedLines.length}</strong> 行一致</span>
+      <span class="${exactHits === expectedLines.length && expectedLines.length > 0 ? 'tag tag-ok' : 'tag tag-warn'}">
+        ${exactHits === expectedLines.length && expectedLines.length > 0 ? '完全一致' : '存在差异，请对照解析'}
+      </span>
+    </div>
+    <table class="diff-table">
+      <thead><tr><th>行</th><th>我的预测输出</th><th>参考输出</th></tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+function getProgrammingRubric(q) {
+  const hay = `${(q.subtopics || []).join(' ')} ${q.cluster_label || ''} ${q.stem_html || ''}`;
+  const items = ['类/函数原型、访问权限与返回类型符合题意'];
+  if (/深拷贝|深赋值|指针|new|Node|Link|List|Vector|String|char\s*\*/i.test(hay)) {
+    items.push('三法则完整：深拷贝构造、析构释放、深赋值含 if(this==&rhs)');
+  }
+  if (/operator|运算符|<<|>>|\+\+/i.test(hay)) {
+    items.push('运算符重载区分成员/友元，前置/后置与返回引用正确');
+  }
+  if (/virtual|继承|多态|抽象|派生|Shape/i.test(hay)) {
+    items.push('基类虚析构 + 冒号初始化列表调基类构造 + 虚函数签名一致');
+  }
+  if (/template|模板/i.test(hay)) {
+    items.push('模板声明 template<typename T> 与类外 Class<T>:: 完整');
+  }
+  if (items.length < 4) items.push('const / 引用(&) 修饰准确，无野指针或内存泄漏');
+  return items.slice(0, 4);
+}
+
+function renderSubjectiveWorkspace(q, rec, showAns) {
+  const qid = q.id;
+  const qtype = q.question_type;
+  const checked = Boolean(app.ui.quizSubjChecked[qid]) || showAns || Boolean(rec.done);
+  const draft = rec.userDraft ?? '';
+  const ratingBar = checked
+    ? `<div class="rate-bar">
+        <span class="rate-label">自评掌握度：</span>
+        <button type="button" class="btn btn-sm ${rec.mastery === 'good' || (rec.done && !rec.wrong && !rec.partial) ? 'btn-ok' : ''}" data-self-qid="${escHtml(qid)}" data-self-grade="good">✓ 完全掌握</button>
+        <button type="button" class="btn btn-sm ${rec.mastery === 'partial' || rec.partial ? 'btn-warn' : ''}" data-self-qid="${escHtml(qid)}" data-self-grade="partial">△ 有小错 · 待复习</button>
+        <button type="button" class="btn btn-sm ${rec.mastery === 'bad' || (rec.wrong && !rec.partial) ? 'btn-bad' : ''}" data-self-qid="${escHtml(qid)}" data-self-grade="bad">✗ 不会 · 记入错题</button>
+      </div>`
+    : '';
+
+  if (qtype === 'fill_blank') {
+    const blanks = parseFillBlanks(q);
+    if (blanks.length > 0) {
+      const draftMap = (draft && typeof draft === 'object' && !Array.isArray(draft)) ? draft : {};
+      let okCount = 0;
+      const itemsHtml = blanks.map((b, idx) => {
+        const val = String(draftMap[idx] || '');
+        const status = checked ? checkFillBlankMatch(val, b) : '';
+        if (status === 'ok') okCount += 1;
+        const cls = status === 'ok' ? 'blank-item is-ok' : (status === 'bad' || status === 'empty' ? 'blank-item is-bad' : 'blank-item');
+        return `<div class="${cls}">
+          <div class="blank-item-row">
+            <span class="blank-num">${escHtml(b.marker)}</span>
+            <input type="text" class="blank-input" data-blank-qid="${escHtml(qid)}" data-blank-idx="${idx}"
+              value="${escHtml(val)}" placeholder="填入第 ${idx + 1} 空..." autocomplete="off" spellcheck="false">
+          </div>
+          ${checked ? `<div class="blank-ref">${status === 'ok' ? '✓ 匹配' : `标答：${escHtml(b.refFull)}`}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      return `<div class="subj-box">
+        <div class="subj-head">
+          <span class="subj-title tabular">逐空作答 (${blanks.length} 空)</span>
+          ${checked ? `<span class="tag ${okCount === blanks.length ? 'tag-ok' : 'tag-warn'} tabular">自动核对 ${okCount}/${blanks.length} 空匹配</span>` : '<span class="subj-hint-inline">填写后点击核对，系统自动忽略多余空格与分号</span>'}
+        </div>
+        <div class="blank-grid">${itemsHtml}</div>
+        <div class="subj-actions">
+          <div class="subj-btn-group">
+            <button type="button" class="btn btn-sm btn-primary" data-subj-submit="${escHtml(qid)}">${checked ? '重新核对填空' : '核对填空答案'}</button>
+            ${!checked ? `<button type="button" class="btn btn-sm" data-subj-skip="${escHtml(qid)}">直接对照标答</button>` : ''}
+            <button type="button" class="btn btn-sm" data-subj-clear="${escHtml(qid)}">清空填空</button>
+          </div>
+        </div>
+        ${ratingBar}
+      </div>`;
+    }
+  }
+
+  if (qtype === 'read_code') {
+    const textDraft = typeof draft === 'string' ? draft : '';
+    const expectedLines = extractExpectedOutputLines(q);
+    const diffHtml = checked && textDraft.trim() ? buildLineDiffHtml(textDraft, expectedLines) : '';
+    return `<div class="subj-box">
+      <div class="subj-head">
+        <span class="subj-title">手写预测程序输出</span>
+        <span class="subj-hint-inline">逐行写下你的推导结果，提交后自动逐行比对</span>
+      </div>
+      <textarea class="subj-textarea is-code" data-draft-qid="${escHtml(qid)}" placeholder="按行输入你推导的程序输出结果（每行对应一次 cout / 输出）..." spellcheck="false">${escHtml(textDraft)}</textarea>
+      <div class="subj-actions">
+        <div class="subj-btn-group">
+          <button type="button" class="btn btn-sm btn-primary" data-subj-submit="${escHtml(qid)}">${checked ? '重新逐行比对' : '提交并逐行比对'}</button>
+          ${!checked ? `<button type="button" class="btn btn-sm" data-subj-skip="${escHtml(qid)}">口头推导 · 直接看标答</button>` : ''}
+          ${textDraft ? `<button type="button" class="btn btn-sm" data-subj-clear="${escHtml(qid)}">清空</button>` : ''}
+        </div>
+      </div>
+      ${diffHtml}
+      ${ratingBar}
+    </div>`;
+  }
+
+  if (qtype === 'programming') {
+    const codeDraft = typeof draft === 'string' ? draft : '';
+    const rubric = getProgrammingRubric(q);
+    const checks = app.ui.quizRubricChecks[qid] || {};
+    const runSt = app.ui.cppRunState[qid];
+    const userRunBox = (runSt && runSt.isUserCode) ? renderCppRunResultHtml(runSt) : '';
+
+    return `<div class="subj-box">
+      <div class="subj-head">
+        <span class="subj-title">代码草稿与踩分点自检</span>
+        <span class="subj-hint-inline">支持 Tab 缩进；可先列关键函数再对照标答</span>
+      </div>
+      <textarea class="subj-textarea is-code" data-draft-qid="${escHtml(qid)}" data-code-editor="1" placeholder="在此编写类声明、成员函数或核心代码框架（支持 Tab 缩进）..." spellcheck="false">${escHtml(codeDraft)}</textarea>
+      <div class="rubric-list" aria-label="考场踩分点自检">
+        ${rubric.map((item, idx) => {
+          const isChk = Boolean(checks[idx]);
+          return `<label class="rubric-chip ${isChk ? 'checked' : ''}">
+            <input type="checkbox" data-rubric-qid="${escHtml(qid)}" data-rubric-idx="${idx}" ${isChk ? 'checked' : ''}>
+            <span>${escHtml(item)}</span>
+          </label>`;
+        }).join('')}
+      </div>
+      <div class="subj-actions">
+        <div class="subj-btn-group">
+          <button type="button" class="btn btn-sm btn-primary" data-subj-submit="${escHtml(qid)}">提交并对照标答</button>
+          ${app.cppRunnerAvailable ? `<button type="button" class="btn btn-sm" data-run-user-cpp="${escHtml(qid)}" ${runSt?.running ? 'disabled' : ''}>${runSt?.running ? 'g++ 编译中...' : '▶ g++ 试运行草稿'}</button>` : ''}
+          ${!checked ? `<button type="button" class="btn btn-sm" data-subj-skip="${escHtml(qid)}">思路已构思 · 看标答</button>` : ''}
+          ${codeDraft ? `<button type="button" class="btn btn-sm" data-subj-clear="${escHtml(qid)}">清空草稿</button>` : ''}
+        </div>
+      </div>
+      ${userRunBox}
+      ${ratingBar}
+    </div>`;
+  }
+
+  // short_answer & fallback
+  const noteDraft = typeof draft === 'string' ? draft : '';
+  return `<div class="subj-box">
+    <div class="subj-head">
+      <span class="subj-title">简答要点草稿</span>
+      <span class="subj-hint-inline">写下 1–3 条关键词或结论，再对照标准答案核查漏点</span>
+    </div>
+    <textarea class="subj-textarea" data-draft-qid="${escHtml(qid)}" placeholder="先写明确结论，再补 1-2 句底层内存/编译器机制...">${escHtml(noteDraft)}</textarea>
+    <div class="subj-actions">
+      <div class="subj-btn-group">
+        <button type="button" class="btn btn-sm btn-primary" data-subj-submit="${escHtml(qid)}">对照标答自评</button>
+        ${!checked ? `<button type="button" class="btn btn-sm" data-subj-skip="${escHtml(qid)}">口头作答 · 直接看标答</button>` : ''}
+        ${noteDraft ? `<button type="button" class="btn btn-sm" data-subj-clear="${escHtml(qid)}">清空</button>` : ''}
+      </div>
+    </div>
+    ${ratingBar}
+  </div>`;
+}
+
+function renderCppRunResultHtml(st) {
+  if (!st) return '';
+  if (st.running) {
+    return `<div class="cpp-verify-box"><pre class="cpp-terminal">正在调用本机 g++ -std=c++17 编译并运行...</pre></div>`;
+  }
+  if (st.error) {
+    return `<div class="cpp-verify-box"><pre class="cpp-terminal is-err">${escHtml(st.error)}</pre></div>`;
+  }
+  if (!st.compiled) {
+    return `<div class="cpp-verify-box">
+      <pre class="cpp-terminal is-err">编译失败 (exit ${st.exitCode}):\n${escHtml(st.compileStderr || '未知编译错误')}</pre>
+      <div class="cpp-terminal-meta tabular">${escHtml(st.compiler || 'g++')} · ${st.elapsedMs || 0} ms</div>
+    </div>`;
+  }
+  const hasErr = Boolean(st.stderr) || st.exitCode !== 0;
+  return `<div class="cpp-verify-box">
+    <pre class="cpp-terminal ${hasErr ? 'is-err' : ''}">${escHtml(st.stdout || '(程序无标准输出)')}${st.stderr ? `\n[stderr] ${escHtml(st.stderr)}` : ''}</pre>
+    <div class="cpp-terminal-meta tabular">✓ 编译运行成功 (exit ${st.exitCode}) · ${escHtml(st.compiler || 'g++')} · ${st.elapsedMs || 0} ms${st.compileStderr ? ' · 含编译警告' : ''}</div>
+  </div>`;
+}
+
 function renderQuestionCard(q, indexNum) {
   const rec = app.state.questions[q.id] || {};
   const disc = app.ui.quizDisclosure[q.id] || {};
+  const showAns = Boolean(disc.ans) || app.ui.quizStudyMode === 'recite';
   const vizOpen = Boolean(app.ui.quizVizOpen[q.id]);
+  const noteOpen = Boolean(app.ui.quizNoteOpen[q.id]);
+  const userNote = app.state.notes[q.id]?.text || '';
   const typeLbl = TYPE_LABELS[q.question_type] || q.question_type;
   const rawStem = q.stem_html || `<p>${escHtml(q.stem || '')}</p>`;
   const cleanStem = (q.question_type === 'true_false' || q.question_type === 'choice')
@@ -1226,8 +1502,8 @@ function renderQuestionCard(q, indexNum) {
     const ans = String(q.answer_key || q.answer || '').trim();
     const correctIsTrue = ans === '√' || ans === 'T' || ans === '对' || ans === '正确' || ans.toLowerCase() === 'true';
     const picked = rec.userAns;
-    const tCls = picked === 'T' ? (correctIsTrue ? 'opt-btn selected-ok' : 'opt-btn selected-bad') : (picked ? (correctIsTrue ? 'opt-btn reveal-ok' : 'opt-btn') : 'opt-btn');
-    const fCls = picked === 'F' ? (!correctIsTrue ? 'opt-btn selected-ok' : 'opt-btn selected-bad') : (picked ? (!correctIsTrue ? 'opt-btn reveal-ok' : 'opt-btn') : 'opt-btn');
+    const tCls = picked === 'T' ? (correctIsTrue ? 'opt-btn selected-ok' : 'opt-btn selected-bad') : (picked || showAns ? (correctIsTrue ? 'opt-btn reveal-ok' : 'opt-btn') : 'opt-btn');
+    const fCls = picked === 'F' ? (!correctIsTrue ? 'opt-btn selected-ok' : 'opt-btn selected-bad') : (picked || showAns ? (!correctIsTrue ? 'opt-btn reveal-ok' : 'opt-btn') : 'opt-btn');
 
     interactiveHtml = `<div class="tf-row">
       <button type="button" class="${tCls}" data-tf-qid="${escHtml(q.id)}" data-tf-val="T">
@@ -1249,6 +1525,8 @@ function renderQuestionCard(q, indexNum) {
           if (picked) {
             if (key === picked) cls += key === correctKey ? ' selected-ok' : ' selected-bad';
             else if (key === correctKey) cls += ' reveal-ok';
+          } else if (showAns && key === correctKey) {
+            cls += ' reveal-ok';
           }
           return `<button type="button" class="${cls}" data-ch-qid="${escHtml(q.id)}" data-ch-key="${escHtml(key)}">
             <span class="opt-key">${escHtml(key)}</span>
@@ -1258,10 +1536,7 @@ function renderQuestionCard(q, indexNum) {
         .join('')}
     </div>`;
   } else {
-    interactiveHtml = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;">
-      <button type="button" class="btn btn-sm ${rec.done && !rec.wrong ? 'btn-ok' : ''}" data-self-qid="${escHtml(q.id)}" data-self-ok="1">✓ 已掌握/做对</button>
-      <button type="button" class="btn btn-sm ${rec.wrong ? 'btn-bad' : ''}" data-self-qid="${escHtml(q.id)}" data-self-ok="0">✗ 标记不会/入错题</button>
-    </div>`;
+    interactiveHtml = renderSubjectiveWorkspace(q, rec, showAns);
   }
 
   const refs = normalizePdfRefs(q.refs);
@@ -1272,18 +1547,46 @@ function renderQuestionCard(q, indexNum) {
     : '';
 
   const freqTotal = q.frequency_count?.total || 1;
-  const statusTag = rec.isRight === true
-    ? '<span class="tag tag-ok">已答对</span>'
-    : (rec.wrong ? '<span class="tag tag-bad">错题本</span>' : '');
+  const statusTag = rec.partial
+    ? '<span class="tag tag-warn">部分掌握</span>'
+    : (rec.isRight === true
+      ? '<span class="tag tag-ok">已掌握</span>'
+      : (rec.wrong ? '<span class="tag tag-bad">错题本</span>' : ''));
+  const wrongCntTag = (rec.wrongCount || 0) >= 2
+    ? `<span class="tag tag-bad tabular">错 ×${rec.wrongCount}</span>`
+    : '';
 
   const answerHtml = q.answer_html || (q.answer ? `<pre><code>${escHtml(q.answer)}</code></pre>` : '');
   const explHtml = q.explanation_html || (q.explanation ? `<p>${escHtml(q.explanation)}</p>` : '');
-  const cppBlock = q.cpp_code
-    ? `<div style="margin-top:8px;">
-        <button type="button" class="btn btn-sm" data-disc-qid="${escHtml(q.id)}" data-disc-layer="cpp">${disc.cpp ? '收起 g++ 实测源码' : '展开可运行 g++ 实测源码'}</button>
-        ${disc.cpp ? `<pre><code>${escHtml(q.cpp_code)}</code></pre>` : ''}
-      </div>`
-    : '';
+
+  let cppVerifyHtml = '';
+  if (q.cpp_code) {
+    const runSt = app.ui.cppRunState[q.id];
+    const hasLiveResult = runSt && !runSt.isUserCode;
+    const verifiedOut = typeof q.cpp_output === 'string' ? q.cpp_output : '';
+    cppVerifyHtml = `<div class="disc-sec">
+      <div class="disc-sec-title">
+        <span>g++ 实测验证 ${q.cpp_stdin ? '<span class="muted" style="font-weight:400;">(含标准输入)</span>' : ''}</span>
+        <div class="cpp-verify-actions">
+          ${app.cppRunnerAvailable ? `<button type="button" class="btn btn-sm btn-primary" data-run-ref-cpp="${escHtml(q.id)}" ${runSt?.running ? 'disabled' : ''}>${runSt?.running ? '编译运行中...' : '▶ 本机 g++ 实测'}</button>` : ''}
+          <button type="button" class="btn btn-sm" data-copy-cpp="${escHtml(q.id)}">复制源码</button>
+          <button type="button" class="btn btn-sm" data-disc-qid="${escHtml(q.id)}" data-disc-layer="cpp">${disc.cpp ? '收起源码' : '查看源码'}</button>
+        </div>
+      </div>
+      ${hasLiveResult
+        ? renderCppRunResultHtml(runSt)
+        : (verifiedOut
+          ? `<div class="cpp-verify-box">
+              <div class="cpp-verify-bar">
+                <span class="tabular" style="font-weight:700;color:var(--ok);">✓ g++ -std=c++17 预实测通过</span>
+                ${q.cpp_stdin ? `<span class="muted tabular">stdin: <code>${escHtml(q.cpp_stdin.trim().replace(/\n/g, ' / '))}</code></span>` : ''}
+              </div>
+              <pre class="cpp-terminal">${escHtml(verifiedOut)}</pre>
+            </div>`
+          : '')}
+      ${disc.cpp ? `<pre style="margin-top:8px;"><code>${escHtml(q.cpp_code)}</code></pre>` : ''}
+    </div>`;
+  }
 
   return `<article class="q-card" id="qcard-${escHtml(q.id)}" data-qid="${escHtml(q.id)}" data-qindex="${indexNum}">
     <div class="q-head">
@@ -1294,8 +1597,11 @@ function renderQuestionCard(q, indexNum) {
         <span class="tag tabular">${q.points || 0} 分</span>
         ${freqTotal >= 2 ? `<span class="tag tag-accent tabular">高频 ×${freqTotal}</span>` : ''}
         ${statusTag}
+        ${wrongCntTag}
       </div>
-      <div style="display:flex;gap:6px;">
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${app.ui.quizMode === 'list' ? `<button type="button" class="btn btn-sm" data-focus-jump-qid="${escHtml(q.id)}" title="在单题专注模式下打开此题">专注</button>` : ''}
+        ${rec.done ? `<button type="button" class="btn btn-sm" data-reset-qid="${escHtml(q.id)}" title="清除本次作答重新练习">重做</button>` : ''}
         <button type="button" class="btn btn-sm btn-star ${rec.starred ? 'active' : ''}" data-star-qid="${escHtml(q.id)}">
           ${rec.starred ? '★ 已收藏' : '☆ 收藏'}
         </button>
@@ -1310,16 +1616,42 @@ function renderQuestionCard(q, indexNum) {
     <div class="disc-bar">
       <button type="button" class="btn btn-sm disc-btn ${disc.h1 ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="h1">01 提示</button>
       <button type="button" class="btn btn-sm disc-btn ${disc.h2 ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="h2">02 避坑</button>
-      <button type="button" class="btn btn-sm disc-btn ${disc.ans ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="ans">03 解析与实测</button>
+      <button type="button" class="btn btn-sm disc-btn ${showAns ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="ans">03 解析与实测</button>
+      <button type="button" class="btn btn-sm ${noteOpen || userNote ? 'active' : ''}" data-note-toggle="${escHtml(q.id)}">${userNote ? '📝 已记笔记' : '📝 笔记'}</button>
     </div>
 
-    ${disc.h1 ? `<div class="disc-panel"><strong>01 概念提示：</strong>${renderInlineMd(q.hint1 || (q.topics || []).join(' / ') || '结合本题涉及的类/内存规则分析。')}</div>` : ''}
-    ${disc.h2 ? `<div class="disc-panel"><strong>02 思路与避坑：</strong>${renderInlineMd(q.hint2 || '先检查对象构造/析构时机、const 修饰与指针所有权。')}</div>` : ''}
-    ${disc.ans ? `<div class="disc-panel">
-      <div><strong>参考答案：</strong></div>
-      ${answerHtml}
-      ${explHtml ? `<div style="margin-top:8px;"><strong>详细解析：</strong>${explHtml}</div>` : ''}
-      ${cppBlock}
+    ${disc.h1 ? `<div class="disc-panel disc-hint">
+      <div class="disc-panel-head"><span>01 概念提示 · HINT</span></div>
+      <div>${renderInlineMd(q.hint1 || (q.topics || []).join(' / ') || '结合本题涉及的类/内存规则分析。')}</div>
+    </div>` : ''}
+
+    ${disc.h2 ? `<div class="disc-panel disc-pitfall">
+      <div class="disc-panel-head"><span>02 思路与避坑 · PITFALL</span></div>
+      <div>${renderInlineMd(q.hint2 || '先检查对象构造/析构时机、const 修饰与指针所有权。')}</div>
+    </div>` : ''}
+
+    ${showAns ? `<div class="disc-panel disc-ans">
+      <div class="disc-panel-head">
+        <span>03 解析与实测 · SOLUTION</span>
+        ${app.ui.quizStudyMode === 'recite' ? '<span class="tag">背题模式自动展开</span>' : ''}
+      </div>
+      <div class="disc-sec">
+        <div class="disc-sec-title"><span>参考答案</span></div>
+        ${answerHtml}
+      </div>
+      ${explHtml ? `<div class="disc-sec">
+        <div class="disc-sec-title"><span>详细解析</span></div>
+        <div class="disc-expl-body">${explHtml}</div>
+      </div>` : ''}
+      ${cppVerifyHtml}
+    </div>` : ''}
+
+    ${noteOpen ? `<div class="q-note-panel">
+      <div class="disc-sec-title">
+        <span>我的错因 / 心得笔记（自动云端同步）</span>
+        <button type="button" class="btn btn-sm" data-note-save="${escHtml(q.id)}">保存笔记</button>
+      </div>
+      <textarea class="q-note-textarea" data-note-input="${escHtml(q.id)}" placeholder="记下你为什么做错、易混点或考场口诀...">${escHtml(userNote)}</textarea>
     </div>` : ''}
 
     <div class="q-footer">
@@ -1339,7 +1671,10 @@ function updateFocusThumbBarState(q) {
   const disc = app.ui.quizDisclosure[q.id] || {};
   bar.querySelectorAll('[data-thumb-disc]').forEach((btn) => {
     const layer = btn.dataset.thumbDisc;
-    btn.classList.toggle('active', Boolean(disc[layer]));
+    const isOn = layer === 'ans'
+      ? (Boolean(disc.ans) || app.ui.quizStudyMode === 'recite')
+      : Boolean(disc[layer]);
+    btn.classList.toggle('active', isOn);
   });
 }
 
@@ -1354,20 +1689,24 @@ function updateSingleQuestionCard(qid) {
   const nextCard = tpl.content.firstElementChild;
   existing.replaceWith(nextCard);
 
-  // Mount inline visualizer only inside this updated card if open
   if (app.ui.quizVizOpen[qid] && q.visualizer_id) {
     const host = nextCard.querySelector('[data-viz-mount]');
     if (host) mountVisualizer(host, q.visualizer_id);
   }
 
-  // Sync focus thumb bar & jump dot status without touching page scroll
   if (app.ui.quizMode === 'focus') {
     updateFocusThumbBarState(q);
     const dot = document.querySelector(`.jump-dot[data-focus-qid="${CSS.escape(qid)}"]`);
     if (dot) {
       const rec = app.state.questions[qid];
-      dot.classList.toggle('ok', rec?.isRight === true);
-      dot.classList.toggle('bad', Boolean(rec?.wrong));
+      dot.classList.toggle('ok', rec?.isRight === true && !rec?.partial);
+      dot.classList.toggle('partial', Boolean(rec?.partial));
+      dot.classList.toggle('bad', Boolean(rec?.wrong) && !rec?.partial);
+    }
+    const streakEl = document.getElementById('focusStreakPill');
+    if (streakEl) {
+      streakEl.textContent = `连对 ×${app.ui.quizSessionStreak}`;
+      streakEl.classList.toggle('hidden', app.ui.quizSessionStreak < 2);
     }
   }
 }
@@ -1394,30 +1733,97 @@ function renderQuizListOnly() {
   if (app.ui.quizMode === 'focus') {
     const q = filtered[app.ui.quizFocusIdx];
     const disc = app.ui.quizDisclosure[q.id] || {};
-    const dotsHtml = app.ui.quizJumpOpen
-      ? `<div class="jump-grid">
-          ${filtered
-            .map((item, idx) => {
-              const rec = app.state.questions[item.id];
-              let cls = 'jump-dot';
-              if (idx === app.ui.quizFocusIdx) cls += ' cur';
-              else if (rec?.isRight === true) cls += ' ok';
-              else if (rec?.wrong) cls += ' bad';
-              return `<button type="button" class="${cls}" data-focus-idx="${idx}" data-focus-qid="${escHtml(item.id)}">${idx + 1}</button>`;
-            })
-            .join('')}
+    const showAns = Boolean(disc.ans) || app.ui.quizStudyMode === 'recite';
+    const pct = Math.round(((app.ui.quizFocusIdx + 1) / filtered.length) * 100);
+
+    let sheetHtml = '';
+    if (app.ui.quizJumpOpen) {
+      let okCnt = 0; let partialCnt = 0; let badCnt = 0; let todoCnt = 0; let starCnt = 0;
+      filtered.forEach((item) => {
+        const r = app.state.questions[item.id];
+        if (r?.starred) starCnt += 1;
+        if (r?.partial) partialCnt += 1;
+        else if (r?.isRight === true) okCnt += 1;
+        else if (r?.wrong) badCnt += 1;
+        else todoCnt += 1;
+      });
+      const sf = app.ui.quizSheetFilter || 'all';
+      const dots = filtered.map((item, idx) => {
+        const r = app.state.questions[item.id];
+        if (sf === 'todo' && r?.done) return '';
+        if (sf === 'wrong' && !r?.wrong) return '';
+        if (sf === 'starred' && !r?.starred) return '';
+        let cls = 'jump-dot';
+        if (idx === app.ui.quizFocusIdx) cls += ' cur';
+        else if (r?.partial) cls += ' partial';
+        else if (r?.isRight === true) cls += ' ok';
+        else if (r?.wrong) cls += ' bad';
+        const starMark = r?.starred ? '<span class="dot-star">★</span>' : '';
+        return `<button type="button" class="${cls}" data-focus-idx="${idx}" data-focus-qid="${escHtml(item.id)}" title="${escHtml(item.id)} (${TYPE_LABELS[item.question_type] || ''})">${idx + 1}${starMark}</button>`;
+      }).join('');
+
+      sheetHtml = `<div class="sheet-panel">
+        <div class="sheet-head">
+          <div class="sheet-legend tabular">
+            <span>已掌握 <b style="color:var(--ok);">${okCnt}</b></span>
+            <span>部分会 <b style="color:var(--warn);">${partialCnt}</b></span>
+            <span>错题 <b style="color:var(--bad);">${badCnt}</b></span>
+            <span>未做 <b>${todoCnt}</b></span>
+            <span>收藏 <b>${starCnt}</b></span>
+          </div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn ${sf === 'all' ? 'active' : ''}" data-sheet-filter="all">全部</button>
+            <button type="button" class="seg-btn ${sf === 'todo' ? 'active' : ''}" data-sheet-filter="todo">未做</button>
+            <button type="button" class="seg-btn ${sf === 'wrong' ? 'active' : ''}" data-sheet-filter="wrong">错题</button>
+            <button type="button" class="seg-btn ${sf === 'starred' ? 'active' : ''}" data-sheet-filter="starred">收藏</button>
+          </div>
+        </div>
+        <div class="jump-grid" style="border:none;padding:0;margin:0;background:transparent;">
+          ${dots || '<span class="muted" style="font-size:0.84em;">当前分类下暂无题目</span>'}
+        </div>
+      </div>`;
+    }
+
+    const shortcutsHtml = app.ui.quizShortcutsOpen
+      ? `<div class="shortcut-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>单题专注快捷键（非输入状态下生效）</strong>
+            <button type="button" class="btn btn-sm" id="btnCloseShortcuts">关闭</button>
+          </div>
+          <div class="shortcut-grid">
+            <div class="shortcut-item"><span>上一题 / 下一题</span><span><span class="kbd">←</span> <span class="kbd">→</span></span></div>
+            <div class="shortcut-item"><span>判断题 正确 / 错误</span><span><span class="kbd">T</span>/<span class="kbd">1</span> <span class="kbd">F</span>/<span class="kbd">2</span></span></div>
+            <div class="shortcut-item"><span>选择题选项</span><span><span class="kbd">A</span>-<span class="kbd">D</span></span></div>
+            <div class="shortcut-item"><span>01 提示 / 02 避坑</span><span><span class="kbd">H</span> <span class="kbd">P</span></span></div>
+            <div class="shortcut-item"><span>03 解析与实测</span><span><span class="kbd">Space</span></span></div>
+            <div class="shortcut-item"><span>收藏 / 答题卡 / 重做</span><span><span class="kbd">S</span> <span class="kbd">G</span> <span class="kbd">R</span></span></div>
+          </div>
         </div>`
       : '';
 
     host.innerHTML = `
-      <div class="focus-top-bar">
-        <button type="button" class="btn btn-sm" id="btnFocusBackList">← 返回列表</button>
-        <span class="tabular" style="font-weight:800;font-size:0.9em;">第 ${app.ui.quizFocusIdx + 1} / ${filtered.length} 题</span>
-        <button type="button" class="btn btn-sm ${app.ui.quizJumpOpen ? 'btn-primary' : ''}" id="btnToggleJumpGrid">
-          ${app.ui.quizJumpOpen ? '收起题号' : '题号速览'}
-        </button>
+      <div class="focus-progress-track" aria-hidden="true">
+        <div class="focus-progress-fill" style="width:${pct}%"></div>
       </div>
-      ${dotsHtml}
+      <div class="focus-top-bar">
+        <div class="focus-meta-cluster">
+          <button type="button" class="btn btn-sm" id="btnFocusBackList">← 列表</button>
+          <span class="tabular" style="font-weight:800;font-size:0.9em;">第 ${app.ui.quizFocusIdx + 1} / ${filtered.length} 题</span>
+          <span class="streak-pill ${app.ui.quizSessionStreak < 2 ? 'hidden' : ''}" id="focusStreakPill">连对 ×${app.ui.quizSessionStreak}</span>
+        </div>
+        <div class="focus-meta-cluster">
+          <label class="pref-toggle" title="客观题答对后 0.65 秒自动跳下一题">
+            <input type="checkbox" id="chkAutoNext" ${app.ui.quizAutoNext ? 'checked' : ''}>
+            <span>答对自动下题</span>
+          </label>
+          <button type="button" class="btn btn-sm ${app.ui.quizShortcutsOpen ? 'btn-primary' : ''}" id="btnToggleShortcuts" title="键盘快捷键 (?)">?</button>
+          <button type="button" class="btn btn-sm ${app.ui.quizJumpOpen ? 'btn-primary' : ''}" id="btnToggleJumpGrid">
+            ${app.ui.quizJumpOpen ? '收起答题卡' : '答题卡'}
+          </button>
+        </div>
+      </div>
+      ${shortcutsHtml}
+      ${sheetHtml}
       <div class="focus-card-swipe-wrap" id="focusSwipeWrap">
         ${renderQuestionCard(q, app.ui.quizFocusIdx + 1)}
       </div>
@@ -1427,7 +1833,7 @@ function renderQuizListOnly() {
         <div class="focus-disc-cluster">
           <button type="button" class="btn btn-sm disc-btn ${disc.h1 ? 'active' : ''}" data-thumb-disc="h1">01提示</button>
           <button type="button" class="btn btn-sm disc-btn ${disc.h2 ? 'active' : ''}" data-thumb-disc="h2">02避坑</button>
-          <button type="button" class="btn btn-sm disc-btn ${disc.ans ? 'active' : ''}" data-thumb-disc="ans">03解析</button>
+          <button type="button" class="btn btn-sm disc-btn ${showAns ? 'active' : ''}" data-thumb-disc="ans">03解析</button>
         </div>
         <button type="button" class="btn btn-sm btn-primary focus-nav-btn" id="qFocusNext" ${app.ui.quizFocusIdx >= filtered.length - 1 ? 'disabled' : ''}>下题 →</button>
       </div>
@@ -1470,6 +1876,9 @@ function syncQuizFilterControls() {
   }
   document.querySelectorAll('[data-qmode]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.qmode === app.ui.quizMode);
+  });
+  document.querySelectorAll('[data-study-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.studyMode === app.ui.quizStudyMode);
   });
 }
 
@@ -1521,7 +1930,11 @@ function renderQuiz() {
         <button type="button" class="btn btn-sm ${app.ui.quizAdvOpen ? 'btn-primary' : ''}" id="btnToggleQuizAdv">
           ${advCnt > 0 ? `筛选 (${advCnt})` : '筛选'}
         </button>
-        <div class="seg-group">
+        <div class="seg-group" title="刷题模式隐藏答案；背题模式自动展开解析">
+          <button type="button" class="seg-btn ${app.ui.quizStudyMode === 'practice' ? 'active' : ''}" data-study-mode="practice">刷题</button>
+          <button type="button" class="seg-btn ${app.ui.quizStudyMode === 'recite' ? 'active' : ''}" data-study-mode="recite">背题</button>
+        </div>
+        <div class="seg-group" title="列表浏览或单题专注模式">
           <button type="button" class="seg-btn ${app.ui.quizMode === 'list' ? 'active' : ''}" data-qmode="list">列表</button>
           <button type="button" class="seg-btn ${app.ui.quizMode === 'focus' ? 'active' : ''}" data-qmode="focus">单题</button>
         </div>
@@ -1580,7 +1993,6 @@ function renderQuiz() {
     <div id="quizListHost"></div>
   `;
 
-  // Bind search input ONCE on this shell — typing NEVER destroys #qfSearch!
   const searchEl = document.getElementById('qfSearch');
   if (searchEl) {
     let debounceTimer = null;
@@ -1596,7 +2008,6 @@ function renderQuiz() {
     });
   }
 
-  // Bind select filters (only re-render #quizListHost, never re-render shell)
   const bindSel = (id, key) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -1620,12 +2031,173 @@ function renderQuiz() {
   updateTopbarChrome();
 }
 
+async function executeCppRunner(qid, code, stdinText, isUserCode = false) {
+  if (!app.cppRunnerAvailable) {
+    showToast('当前环境未连接本机 g++ 服务');
+    return;
+  }
+  if (!String(code || '').trim()) {
+    showToast('请先输入 C++ 代码再试运行');
+    return;
+  }
+  app.ui.cppRunState[qid] = { running: true, isUserCode };
+  updateSingleQuestionCard(qid);
+  try {
+    const resp = await fetch('./api/run_cpp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, stdin: stdinText || '' }),
+    });
+    const res = await resp.json();
+    app.ui.cppRunState[qid] = { ...res, running: false, isUserCode };
+  } catch (err) {
+    app.ui.cppRunState[qid] = {
+      running: false,
+      isUserCode,
+      error: `调用 /api/run_cpp 失败: ${err?.message || '网络错误'}`,
+    };
+  }
+  updateSingleQuestionCard(qid);
+}
+
+function scheduleAutoNextIfNeeded() {
+  clearTimeout(app.ui.quizAutoNextTimer);
+  if (app.ui.quizMode !== 'focus' || !app.ui.quizAutoNext) return;
+  const len = getFilteredQuestions().length;
+  if (app.ui.quizFocusIdx >= len - 1) return;
+  app.ui.quizAutoNextTimer = setTimeout(() => {
+    if (app.tab !== 'quiz' || app.ui.quizMode !== 'focus') return;
+    const curLen = getFilteredQuestions().length;
+    if (app.ui.quizFocusIdx < curLen - 1) {
+      app.ui.quizFocusIdx += 1;
+      renderQuizListOnly();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, 650);
+}
+
+function recordObjectiveAnswer(qid, userAns, isRight) {
+  const prev = app.state.questions[qid] || {};
+  const wasWrong = Boolean(prev.wrong);
+  const nextWrongCount = (Number(prev.wrongCount) || 0) + (isRight ? 0 : 1);
+  app.state.questions[qid] = {
+    ...prev,
+    done: true,
+    userAns,
+    isRight,
+    wrong: !isRight,
+    partial: false,
+    mastery: isRight ? 'good' : 'bad',
+    attempts: (Number(prev.attempts) || 0) + 1,
+    wrongCount: nextWrongCount,
+    updatedAt: Date.now(),
+  };
+  if (isRight) {
+    app.ui.quizSessionStreak += 1;
+    if (wasWrong) showToast('✓ 错题已消灭！');
+    scheduleAutoNextIfNeeded();
+  } else {
+    app.ui.quizSessionStreak = 0;
+    app.ui.quizDisclosure[qid] = { ...(app.ui.quizDisclosure[qid] || {}), ans: true };
+  }
+  markStateChanged(true);
+  updateSingleQuestionCard(qid);
+}
+
 function bindQuizDelegation() {
   const pane = document.getElementById('pane-quiz');
   if (!pane) return;
 
+  let draftSaveTimer = null;
+  const persistDraftSoon = () => {
+    clearTimeout(draftSaveTimer);
+    draftSaveTimer = setTimeout(() => markStateChanged(false), 450);
+  };
+
+  // Input & textarea draft auto-save (ZERO re-render while typing!)
+  pane.addEventListener('input', (e) => {
+    const blankEl = e.target.closest('[data-blank-qid]');
+    if (blankEl) {
+      const qid = blankEl.dataset.blankQid;
+      const idx = Number(blankEl.dataset.blankIdx);
+      const prev = app.state.questions[qid] || {};
+      const prevMap = (prev.userDraft && typeof prev.userDraft === 'object' && !Array.isArray(prev.userDraft))
+        ? { ...prev.userDraft }
+        : {};
+      prevMap[idx] = blankEl.value;
+      app.state.questions[qid] = { ...prev, userDraft: prevMap, updatedAt: Date.now() };
+      persistDraftSoon();
+      return;
+    }
+
+    const draftEl = e.target.closest('[data-draft-qid]');
+    if (draftEl) {
+      const qid = draftEl.dataset.draftQid;
+      const prev = app.state.questions[qid] || {};
+      app.state.questions[qid] = { ...prev, userDraft: draftEl.value, updatedAt: Date.now() };
+      persistDraftSoon();
+      return;
+    }
+
+    const noteEl = e.target.closest('[data-note-input]');
+    if (noteEl) {
+      const qid = noteEl.dataset.noteInput;
+      app.state.notes[qid] = { text: noteEl.value, updatedAt: Date.now() };
+      persistDraftSoon();
+    }
+  });
+
+  // Checkbox changes (rubric & auto-next toggle)
+  pane.addEventListener('change', (e) => {
+    const rubricChk = e.target.closest('[data-rubric-qid]');
+    if (rubricChk) {
+      const qid = rubricChk.dataset.rubricQid;
+      const idx = rubricChk.dataset.rubricIdx;
+      const cur = app.ui.quizRubricChecks[qid] || {};
+      app.ui.quizRubricChecks[qid] = { ...cur, [idx]: rubricChk.checked };
+      rubricChk.closest('.rubric-chip')?.classList.toggle('checked', rubricChk.checked);
+      return;
+    }
+
+    if (e.target.id === 'chkAutoNext') {
+      app.ui.quizAutoNext = Boolean(e.target.checked);
+      localStorage.setItem('oo_quiz_auto_next', app.ui.quizAutoNext ? '1' : '0');
+      showToast(app.ui.quizAutoNext ? '已开启：答对自动下一题' : '已关闭：答对自动下一题');
+    }
+  });
+
+  // Tab indentation in programming code editor & Enter submit in fill_blank inputs
+  pane.addEventListener('keydown', (e) => {
+    const codeEd = e.target.closest('[data-code-editor="1"]');
+    if (codeEd && e.key === 'Tab') {
+      e.preventDefault();
+      const start = codeEd.selectionStart;
+      const end = codeEd.selectionEnd;
+      const val = codeEd.value;
+      codeEd.value = `${val.slice(0, start)}  ${val.slice(end)}`;
+      codeEd.selectionStart = codeEd.selectionEnd = start + 2;
+      codeEd.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+
+    const blankEl = e.target.closest('[data-blank-qid]');
+    if (blankEl && e.key === 'Enter') {
+      e.preventDefault();
+      const qid = blankEl.dataset.blankQid;
+      const card = document.getElementById(`qcard-${qid}`);
+      const allBlanks = card ? Array.from(card.querySelectorAll('[data-blank-qid]')) : [];
+      const pos = allBlanks.indexOf(blankEl);
+      if (pos >= 0 && pos < allBlanks.length - 1) {
+        allBlanks[pos + 1].focus();
+      } else {
+        app.ui.quizSubjChecked[qid] = true;
+        app.ui.quizDisclosure[qid] = { ...(app.ui.quizDisclosure[qid] || {}), ans: true };
+        updateSingleQuestionCard(qid);
+      }
+    }
+  });
+
   pane.addEventListener('click', (e) => {
-    // Stage quiz banner buttons
     if (e.target.closest('#btnBackToCurriculum')) {
       triggerInAppBack();
       return;
@@ -1639,7 +2211,6 @@ function bindQuizDelegation() {
       return;
     }
 
-    // Quick filter chips
     const qchip = e.target.closest('[data-qchip]');
     if (qchip) {
       const kind = qchip.dataset.qchip;
@@ -1687,7 +2258,21 @@ function bindQuizDelegation() {
       return;
     }
 
-    // Mode toggle (list <-> focus)
+    // Study mode toggle (practice <-> recite)
+    const studyBtn = e.target.closest('[data-study-mode]');
+    if (studyBtn) {
+      const next = studyBtn.dataset.studyMode;
+      if (next !== app.ui.quizStudyMode) {
+        app.ui.quizStudyMode = next;
+        localStorage.setItem('oo_quiz_study_mode', next);
+        syncQuizFilterControls();
+        renderQuizListOnly();
+        showToast(next === 'recite' ? '已切换至背题模式（自动展开答案解析）' : '已切换至刷题模式');
+      }
+      return;
+    }
+
+    // View mode toggle (list <-> focus)
     const modeBtn = e.target.closest('[data-qmode]');
     if (modeBtn) {
       const nextMode = modeBtn.dataset.qmode;
@@ -1701,6 +2286,24 @@ function bindQuizDelegation() {
       return;
     }
 
+    // Jump from List card directly into Focus mode on that exact question
+    const focusJumpBtn = e.target.closest('[data-focus-jump-qid]');
+    if (focusJumpBtn) {
+      const qid = focusJumpBtn.dataset.focusJumpQid;
+      const filtered = getFilteredQuestions();
+      const idx = filtered.findIndex((item) => item.id === qid);
+      if (idx >= 0) {
+        pushViewHistory(captureCurrentViewSnapshot());
+        app.ui.quizFocusIdx = idx;
+        app.ui.quizMode = 'focus';
+        syncQuizFilterControls();
+        renderQuizListOnly();
+        updateTopbarChrome();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      return;
+    }
+
     if (e.target.closest('#btnFocusBackList')) {
       triggerInAppBack();
       return;
@@ -1710,18 +2313,30 @@ function bindQuizDelegation() {
       renderQuizListOnly();
       return;
     }
+    if (e.target.closest('#btnToggleShortcuts') || e.target.closest('#btnCloseShortcuts')) {
+      app.ui.quizShortcutsOpen = !app.ui.quizShortcutsOpen;
+      renderQuizListOnly();
+      return;
+    }
 
-    // Focus jump dot
+    const sheetFilterBtn = e.target.closest('[data-sheet-filter]');
+    if (sheetFilterBtn) {
+      app.ui.quizSheetFilter = sheetFilterBtn.dataset.sheetFilter;
+      renderQuizListOnly();
+      return;
+    }
+
     const jumpDot = e.target.closest('[data-focus-idx]');
     if (jumpDot) {
+      clearTimeout(app.ui.quizAutoNextTimer);
       app.ui.quizFocusIdx = Number(jumpDot.dataset.focusIdx) || 0;
       renderQuizListOnly();
       window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
 
-    // Focus Prev / Next
     if (e.target.closest('#qFocusPrev')) {
+      clearTimeout(app.ui.quizAutoNextTimer);
       if (app.ui.quizFocusIdx > 0) {
         app.ui.quizFocusIdx -= 1;
         renderQuizListOnly();
@@ -1730,6 +2345,7 @@ function bindQuizDelegation() {
       return;
     }
     if (e.target.closest('#qFocusNext')) {
+      clearTimeout(app.ui.quizAutoNextTimer);
       const len = getFilteredQuestions().length;
       if (app.ui.quizFocusIdx < len - 1) {
         app.ui.quizFocusIdx += 1;
@@ -1739,7 +2355,6 @@ function bindQuizDelegation() {
       return;
     }
 
-    // Focus Thumb Bar disclosure shortcuts
     const thumbDisc = e.target.closest('[data-thumb-disc]');
     if (thumbDisc) {
       const bar = document.getElementById('quizFocusThumbBar');
@@ -1753,7 +2368,6 @@ function bindQuizDelegation() {
       return;
     }
 
-    // List pager
     if (e.target.closest('#qPagePrev')) {
       if (app.ui.quizPage > 1) {
         app.ui.quizPage -= 1;
@@ -1772,7 +2386,7 @@ function bindQuizDelegation() {
       return;
     }
 
-    // In-place Question Card interactions (ZERO full-list re-render, ZERO scroll jump!)
+    // Objective: True/False
     const tfBtn = e.target.closest('[data-tf-qid]');
     if (tfBtn) {
       const qid = tfBtn.dataset.tfQid;
@@ -1781,15 +2395,11 @@ function bindQuizDelegation() {
       if (!q) return;
       const ans = String(q.answer_key || q.answer || '').trim();
       const correctIsTrue = ans === '√' || ans === 'T' || ans === '对' || ans === '正确' || ans.toLowerCase() === 'true';
-      const isRight = (val === 'T') === correctIsTrue;
-      const prev = app.state.questions[qid] || {};
-      app.state.questions[qid] = { ...prev, done: true, userAns: val, isRight, wrong: !isRight, updatedAt: Date.now() };
-      if (!isRight) app.ui.quizDisclosure[qid] = { ...(app.ui.quizDisclosure[qid] || {}), ans: true };
-      markStateChanged(true);
-      updateSingleQuestionCard(qid);
+      recordObjectiveAnswer(qid, val, (val === 'T') === correctIsTrue);
       return;
     }
 
+    // Objective: Choice
     const chBtn = e.target.closest('[data-ch-qid]');
     if (chBtn) {
       const qid = chBtn.dataset.chQid;
@@ -1797,26 +2407,100 @@ function bindQuizDelegation() {
       const q = app.data.questionById.get(qid);
       if (!q) return;
       const correctKey = String(q.answer_key || q.answer || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1);
-      const isRight = key === correctKey;
-      const prev = app.state.questions[qid] || {};
-      app.state.questions[qid] = { ...prev, done: true, userAns: key, isRight, wrong: !isRight, updatedAt: Date.now() };
-      if (!isRight) app.ui.quizDisclosure[qid] = { ...(app.ui.quizDisclosure[qid] || {}), ans: true };
-      markStateChanged(true);
+      recordObjectiveAnswer(qid, key, key === correctKey);
+      return;
+    }
+
+    // Subjective: Submit / Skip / Clear
+    const subjSubmit = e.target.closest('[data-subj-submit]');
+    if (subjSubmit) {
+      const qid = subjSubmit.dataset.subjSubmit;
+      app.ui.quizSubjChecked[qid] = true;
+      app.ui.quizDisclosure[qid] = { ...(app.ui.quizDisclosure[qid] || {}), ans: true };
+      markStateChanged(false);
       updateSingleQuestionCard(qid);
       return;
     }
 
+    const subjSkip = e.target.closest('[data-subj-skip]');
+    if (subjSkip) {
+      const qid = subjSkip.dataset.subjSkip;
+      app.ui.quizSubjChecked[qid] = true;
+      app.ui.quizDisclosure[qid] = { ...(app.ui.quizDisclosure[qid] || {}), ans: true };
+      updateSingleQuestionCard(qid);
+      return;
+    }
+
+    const subjClear = e.target.closest('[data-subj-clear]');
+    if (subjClear) {
+      const qid = subjClear.dataset.subjClear;
+      const prev = app.state.questions[qid] || {};
+      app.state.questions[qid] = { ...prev, userDraft: '', updatedAt: Date.now() };
+      delete app.ui.quizSubjChecked[qid];
+      markStateChanged(false);
+      updateSingleQuestionCard(qid);
+      return;
+    }
+
+    // Subjective 3-tier Mastery Rating (good / partial / bad)
     const selfBtn = e.target.closest('[data-self-qid]');
     if (selfBtn) {
       const qid = selfBtn.dataset.selfQid;
-      const isOk = selfBtn.dataset.selfOk === '1';
+      const grade = selfBtn.dataset.selfGrade || (selfBtn.dataset.selfOk === '1' ? 'good' : 'bad');
       const prev = app.state.questions[qid] || {};
-      app.state.questions[qid] = { ...prev, done: true, isRight: isOk, wrong: !isOk, updatedAt: Date.now() };
+      const wasWrong = Boolean(prev.wrong);
+      const isGood = grade === 'good';
+      const isPartial = grade === 'partial';
+      app.state.questions[qid] = {
+        ...prev,
+        done: true,
+        isRight: isGood,
+        wrong: !isGood,
+        partial: isPartial,
+        mastery: grade,
+        attempts: (Number(prev.attempts) || 0) + 1,
+        wrongCount: (Number(prev.wrongCount) || 0) + (isGood ? 0 : 1),
+        updatedAt: Date.now(),
+      };
+      if (isGood) {
+        app.ui.quizSessionStreak += 1;
+        if (wasWrong) showToast('✓ 错题已消灭！');
+        else showToast('✓ 已标记为完全掌握');
+      } else if (isPartial) {
+        app.ui.quizSessionStreak = 0;
+        showToast('△ 已标记部分掌握（纳入错题本复习）');
+      } else {
+        app.ui.quizSessionStreak = 0;
+        showToast('✗ 已记入错题本');
+      }
       markStateChanged(true);
       updateSingleQuestionCard(qid);
       return;
     }
 
+    // Reset / Retry question
+    const resetBtn = e.target.closest('[data-reset-qid]');
+    if (resetBtn) {
+      const qid = resetBtn.dataset.resetQid;
+      const prev = app.state.questions[qid] || {};
+      app.state.questions[qid] = {
+        ...prev,
+        done: false,
+        userAns: undefined,
+        isRight: undefined,
+        partial: false,
+        mastery: undefined,
+        updatedAt: Date.now(),
+      };
+      delete app.ui.quizSubjChecked[qid];
+      if (app.ui.quizDisclosure[qid]) app.ui.quizDisclosure[qid].ans = false;
+      markStateChanged(true);
+      updateSingleQuestionCard(qid);
+      showToast('已重置本题，可重新作答');
+      return;
+    }
+
+    // Star / Unstar
     const starBtn = e.target.closest('[data-star-qid]');
     if (starBtn) {
       const qid = starBtn.dataset.starQid;
@@ -1827,6 +2511,7 @@ function bindQuizDelegation() {
       return;
     }
 
+    // Progressive Disclosure toggles
     const discBtn = e.target.closest('[data-disc-qid]');
     if (discBtn) {
       const qid = discBtn.dataset.discQid;
@@ -1837,6 +2522,57 @@ function bindQuizDelegation() {
       return;
     }
 
+    // Personal Note toggle & save
+    const noteToggle = e.target.closest('[data-note-toggle]');
+    if (noteToggle) {
+      const qid = noteToggle.dataset.noteToggle;
+      app.ui.quizNoteOpen[qid] = !app.ui.quizNoteOpen[qid];
+      updateSingleQuestionCard(qid);
+      return;
+    }
+    const noteSave = e.target.closest('[data-note-save]');
+    if (noteSave) {
+      const qid = noteSave.dataset.noteSave;
+      markStateChanged(true);
+      showToast('笔记已保存并同步');
+      updateSingleQuestionCard(qid);
+      return;
+    }
+
+    // C++ Runner: reference cpp_code
+    const runRefBtn = e.target.closest('[data-run-ref-cpp]');
+    if (runRefBtn) {
+      const qid = runRefBtn.dataset.runRefCpp;
+      const q = app.data.questionById.get(qid);
+      if (q && q.cpp_code) {
+        executeCppRunner(qid, q.cpp_code, q.cpp_stdin || '', false);
+      }
+      return;
+    }
+
+    // C++ Runner: user's programming draft
+    const runUserBtn = e.target.closest('[data-run-user-cpp]');
+    if (runUserBtn) {
+      const qid = runUserBtn.dataset.runUserCpp;
+      const code = String(app.state.questions[qid]?.userDraft || '');
+      executeCppRunner(qid, code, '', true);
+      return;
+    }
+
+    // Copy C++ source code
+    const copyCppBtn = e.target.closest('[data-copy-cpp]');
+    if (copyCppBtn) {
+      const qid = copyCppBtn.dataset.copyCpp;
+      const q = app.data.questionById.get(qid);
+      if (q && q.cpp_code) {
+        navigator.clipboard?.writeText(q.cpp_code)
+          .then(() => showToast('已复制 g++ 实测源码'))
+          .catch(() => showToast('复制失败，请手动展开源码复制'));
+      }
+      return;
+    }
+
+    // Inline Visualizer toggle
     const vizBtn = e.target.closest('[data-q-viz]');
     if (vizBtn) {
       const qid = vizBtn.dataset.qViz;
@@ -1853,7 +2589,7 @@ function bindQuizDelegation() {
 
   pane.addEventListener('touchstart', (e) => {
     if (app.ui.quizMode !== 'focus' || e.touches.length !== 1) return;
-    ignoreSwipe = Boolean(e.target.closest('pre, code, .viz-svg-wrap, .chip-rail, input, select'));
+    ignoreSwipe = Boolean(e.target.closest('pre, code, .viz-svg-wrap, .chip-rail, input, select, textarea'));
     sx = e.touches[0].clientX;
     sy = e.touches[0].clientY;
     st = Date.now();
@@ -1879,6 +2615,116 @@ function bindQuizDelegation() {
       }
     }
   }, { passive: true });
+}
+
+function bindQuizKeyboardShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    if (app.tab !== 'quiz' || app.ui.quizMode !== 'focus') return;
+    if (isPdfOpen() || app.ui.appearanceOpen || app.ui.quizAdvOpen) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target?.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+
+    const filtered = getFilteredQuestions();
+    if (!filtered.length) return;
+    const q = filtered[app.ui.quizFocusIdx];
+    if (!q) return;
+
+    const k = e.key;
+    const kl = k.toLowerCase();
+
+    if (k === 'ArrowLeft' || kl === 'j') {
+      if (app.ui.quizFocusIdx > 0) {
+        e.preventDefault();
+        clearTimeout(app.ui.quizAutoNextTimer);
+        app.ui.quizFocusIdx -= 1;
+        renderQuizListOnly();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      return;
+    }
+    if (k === 'ArrowRight' || kl === 'k') {
+      if (app.ui.quizFocusIdx < filtered.length - 1) {
+        e.preventDefault();
+        clearTimeout(app.ui.quizAutoNextTimer);
+        app.ui.quizFocusIdx += 1;
+        renderQuizListOnly();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      return;
+    }
+    if (kl === 'h') {
+      e.preventDefault();
+      const cur = app.ui.quizDisclosure[q.id] || {};
+      app.ui.quizDisclosure[q.id] = { ...cur, h1: !cur.h1 };
+      updateSingleQuestionCard(q.id);
+      return;
+    }
+    if (kl === 'p') {
+      e.preventDefault();
+      const cur = app.ui.quizDisclosure[q.id] || {};
+      app.ui.quizDisclosure[q.id] = { ...cur, h2: !cur.h2 };
+      updateSingleQuestionCard(q.id);
+      return;
+    }
+    if (k === ' ') {
+      e.preventDefault();
+      const cur = app.ui.quizDisclosure[q.id] || {};
+      app.ui.quizDisclosure[q.id] = { ...cur, ans: !cur.ans };
+      updateSingleQuestionCard(q.id);
+      return;
+    }
+    if (kl === 's') {
+      e.preventDefault();
+      const prev = app.state.questions[q.id] || {};
+      app.state.questions[q.id] = { ...prev, starred: !prev.starred, updatedAt: Date.now() };
+      markStateChanged(true);
+      updateSingleQuestionCard(q.id);
+      return;
+    }
+    if (kl === 'g') {
+      e.preventDefault();
+      app.ui.quizJumpOpen = !app.ui.quizJumpOpen;
+      renderQuizListOnly();
+      return;
+    }
+    if (kl === 'r') {
+      e.preventDefault();
+      const prev = app.state.questions[q.id] || {};
+      app.state.questions[q.id] = { ...prev, done: false, userAns: undefined, isRight: undefined, partial: false, mastery: undefined, updatedAt: Date.now() };
+      delete app.ui.quizSubjChecked[q.id];
+      if (app.ui.quizDisclosure[q.id]) app.ui.quizDisclosure[q.id].ans = false;
+      markStateChanged(true);
+      updateSingleQuestionCard(q.id);
+      showToast('已重置本题');
+      return;
+    }
+    if (k === '?') {
+      e.preventDefault();
+      app.ui.quizShortcutsOpen = !app.ui.quizShortcutsOpen;
+      renderQuizListOnly();
+      return;
+    }
+
+    if (q.question_type === 'true_false' && ['t', 'f', '1', '2'].includes(kl)) {
+      e.preventDefault();
+      const val = (kl === 't' || kl === '1') ? 'T' : 'F';
+      const ans = String(q.answer_key || q.answer || '').trim();
+      const correctIsTrue = ans === '√' || ans === 'T' || ans === '对' || ans === '正确' || ans.toLowerCase() === 'true';
+      recordObjectiveAnswer(q.id, val, (val === 'T') === correctIsTrue);
+      return;
+    }
+
+    if (q.question_type === 'choice' && ['a', 'b', 'c', 'd'].includes(kl)) {
+      const key = kl.toUpperCase();
+      const opts = q.options || [];
+      if (opts.length >= key.charCodeAt(0) - 64) {
+        e.preventDefault();
+        const correctKey = String(q.answer_key || q.answer || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1);
+        recordObjectiveAnswer(q.id, key, key === correctKey);
+      }
+    }
+  });
 }
 
 /* ---------------- 04 Library (Partial Search Results Update -> Zero Keyboard Drop) ---------------- */
@@ -2646,6 +3492,7 @@ async function boot() {
   bindShellEvents();
   bindCurriculumDelegation();
   bindQuizDelegation();
+  bindQuizKeyboardShortcuts();
   bindFlashcardDelegation();
 
   initPdfDrawer({

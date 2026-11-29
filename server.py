@@ -11,10 +11,12 @@ import os
 import platform
 import posixpath
 import re
+import shutil
 import socket
 import socketserver
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -65,6 +67,138 @@ MIME_TYPES: dict[str, str] = {
 
 PROGRESS_BUCKETS = ("questions", "flashcards", "lessons", "checklist", "notes")
 WRITE_LOCK = threading.Lock()
+MAX_CPP_SOURCE_BYTES = 64 * 1024
+MAX_CPP_OUTPUT_CHARS = 16000
+CPP_COMPILE_TIMEOUT = 10
+CPP_RUN_TIMEOUT = 4
+_CPP_COMPILER_CACHE: tuple[str | None, str] | None = None
+
+
+def detect_cpp_compiler() -> tuple[str | None, str]:
+    """Detect local g++ or clang++ once and cache its version string."""
+    global _CPP_COMPILER_CACHE
+    if _CPP_COMPILER_CACHE is not None:
+        return _CPP_COMPILER_CACHE
+    for name in ("g++", "clang++"):
+        exe = shutil.which(name)
+        if exe:
+            try:
+                out = subprocess.check_output(
+                    [exe, "--version"],
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    timeout=3,
+                )
+                first_line = (out.splitlines() or [name])[0].strip()[:120]
+            except Exception:
+                first_line = name
+            _CPP_COMPILER_CACHE = (exe, first_line)
+            return _CPP_COMPILER_CACHE
+    _CPP_COMPILER_CACHE = (None, "")
+    return _CPP_COMPILER_CACHE
+
+
+def run_cpp_snippet(code: str, stdin_text: str = "") -> dict[str, Any]:
+    """Compile and execute a C++17 snippet in an isolated temp directory."""
+    compiler_exe, compiler_ver = detect_cpp_compiler()
+    if not compiler_exe:
+        return {
+            "ok": False,
+            "compiled": False,
+            "error": "本机未检测到 g++ / clang++ 编译器，无法在线实测。",
+        }
+    if not isinstance(code, str) or not code.strip():
+        return {"ok": False, "compiled": False, "error": "源码不能为空"}
+    if len(code.encode("utf-8")) > MAX_CPP_SOURCE_BYTES:
+        return {"ok": False, "compiled": False, "error": "源码超过 64KB 限制"}
+
+    t0 = time.perf_counter()
+    with tempfile.TemporaryDirectory(prefix="oo_cpp_") as td:
+        td_path = Path(td)
+        src_path = td_path / "main.cpp"
+        exe_name = "main.exe" if os.name == "nt" else "main.out"
+        exe_path = td_path / exe_name
+        src_path.write_text(code, encoding="utf-8")
+
+        try:
+            cp = subprocess.run(
+                [compiler_exe, "-std=c++17", "-O0", "-Wall", str(src_path), "-o", str(exe_path)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=CPP_COMPILE_TIMEOUT,
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "ok": False,
+                "compiled": False,
+                "compiler": compiler_ver,
+                "error": f"编译超时（>{CPP_COMPILE_TIMEOUT}s）",
+            }
+        except Exception as exc:
+            return {
+                "ok": False,
+                "compiled": False,
+                "compiler": compiler_ver,
+                "error": f"调用编译器失败: {exc}",
+            }
+
+        compile_stderr = (cp.stderr or "").replace(str(td_path), "<sandbox>")[:MAX_CPP_OUTPUT_CHARS]
+        if cp.returncode != 0:
+            return {
+                "ok": True,
+                "compiled": False,
+                "compiler": compiler_ver,
+                "compileStderr": compile_stderr.strip(),
+                "stdout": "",
+                "stderr": "",
+                "exitCode": cp.returncode,
+                "elapsedMs": int((time.perf_counter() - t0) * 1000),
+            }
+
+        try:
+            rp = subprocess.run(
+                [str(exe_path)],
+                input=stdin_text if isinstance(stdin_text, str) else "",
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=CPP_RUN_TIMEOUT,
+                cwd=td,
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "ok": True,
+                "compiled": True,
+                "compiler": compiler_ver,
+                "compileStderr": compile_stderr.strip(),
+                "stdout": "",
+                "stderr": f"运行超时（>{CPP_RUN_TIMEOUT}s，请检查是否存在死循环或缺少标准输入）",
+                "exitCode": -1,
+                "elapsedMs": int((time.perf_counter() - t0) * 1000),
+            }
+        except Exception as exc:
+            return {
+                "ok": False,
+                "compiled": True,
+                "compiler": compiler_ver,
+                "error": f"运行可执行文件失败: {exc}",
+            }
+
+        stdout = (rp.stdout or "").replace("\r\n", "\n")[:MAX_CPP_OUTPUT_CHARS]
+        stderr = (rp.stderr or "").replace("\r\n", "\n")[:MAX_CPP_OUTPUT_CHARS]
+        return {
+            "ok": True,
+            "compiled": True,
+            "compiler": compiler_ver,
+            "compileStderr": compile_stderr.strip(),
+            "stdout": stdout.rstrip("\n"),
+            "stderr": stderr.strip(),
+            "exitCode": rp.returncode,
+            "elapsedMs": int((time.perf_counter() - t0) * 1000),
+        }
 
 
 def sanitize_device_id(raw: Any) -> str:
@@ -467,6 +601,7 @@ class ObjectOrientHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/info":
             _, devices = list_and_load_devices()
+            compiler_exe, compiler_ver = detect_cpp_compiler()
             self._send_json(
                 200,
                 {
@@ -474,6 +609,8 @@ class ObjectOrientHandler(http.server.BaseHTTPRequestHandler):
                     "mode": "server",
                     "defaultDeviceId": self.default_device_id,
                     "devices": devices,
+                    "cppRunner": bool(compiler_exe),
+                    "cppCompiler": compiler_ver,
                 },
                 send_body=send_body,
             )
@@ -637,7 +774,7 @@ class ObjectOrientHandler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path != "/api/progress":
+        if parsed.path not in ("/api/progress", "/api/run_cpp"):
             self._send_json(404, {"ok": False, "error": "Unknown API endpoint"})
             return
 
@@ -665,6 +802,14 @@ class ObjectOrientHandler(http.server.BaseHTTPRequestHandler):
 
         if not isinstance(body, dict):
             self._send_json(400, {"ok": False, "error": "JSON body must be an object"})
+            return
+
+        if parsed.path == "/api/run_cpp":
+            code = body.get("code", "")
+            stdin_text = body.get("stdin", "")
+            result = run_cpp_snippet(code, stdin_text)
+            status = 200 if result.get("ok") else 400
+            self._send_json(status, result)
             return
 
         raw_dev = body.get("deviceId")
