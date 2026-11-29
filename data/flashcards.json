@@ -1,0 +1,2959 @@
+{
+  "total": 111,
+  "cards": [
+    {
+      "id": "fc_001",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 4年真题]</b><br>C++ 中 <code>struct</code> 与 <code>class</code> 的成员和继承默认访问属性分别是什么？结构体能否有成员函数？",
+      "back": "<b>1. 默认访问权限：</b><code>struct</code> 默认 <code>public</code>；<code>class</code> 默认 <code>private</code>。<br><b>2. 默认继承方式：</b><code>struct</code> 默认 <code>public</code> 继承；<code>class</code> 默认 <code>private</code> 继承。<br><b>3. 成员函数：</b>C++ 的 <code>struct</code> <b>可以</b>拥有成员函数、构造/析构函数和继承多态。<br><i>真题陷阱：</i>“struct 和 class 默认均为 public” → <b>×</b>（2017-2018）。",
+      "tags": [
+        "CPP09",
+        "类与对象",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_002",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 7年高频]</b><br>对象的“基本空间”与“资源空间”分别指什么？<code>sizeof(obj)</code> 测量的是哪一部分？",
+      "back": "<b>1. 基本空间：</b>对象本身占用的栈/静态区空间，存放<b>非静态数据成员</b>（及虚表指针 vptr）。<br><b>2. 资源空间：</b>对象通过指针成员在<b>堆（new）</b>中动态申请的额外内存。<br><b>3. sizeof 测量范围：</b><code>sizeof</code> <b>只测量基本空间大小</b>，绝不包含资源空间，也不包含静态数据成员和普通成员函数！<br><i>真题：</i><code>sizeof(str) == str.length()</code> → <b>×</b>（2013-14, 2014-15）。",
+      "tags": [
+        "CPP09",
+        "内存模型",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_003",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析]</b><br>空类（没有任何数据成员和虚函数的 <code>class Empty {};</code>）的 <code>sizeof(Empty)</code> 是多少？为什么？",
+      "back": "<b>答案：<code>1</code> 字节</b>（不是 0）。<br>原因：C++ 规定任何独立对象都必须有唯一的内存地址，编译器会为空类插入 1 字节占位符以区分同一类创建的不同对象。",
+      "tags": [
+        "CPP09",
+        "内存模型",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_004",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 2008-09, 2012-13]</b><br>类 A 的成员函数中，能否直接访问<b>另一个同类对象</b>（如参数 <code>const A& other</code>）的 <code>private</code> 数据成员？",
+      "back": "<b>√（可以！无限制访问）</b><br>原因：C++ 封装的边界是<b>「类」而不是「对象」</b>。只要在类的成员函数内部，就可以直接访问同类任何对象的 <code>private</code> 和 <code>protected</code> 成员（这就是拷贝构造函数和 <code>operator=</code> 能直接写 <code>other.data</code> 的原因）。",
+      "tags": [
+        "CPP09",
+        "封装边界",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_005",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "01",
+      "front": "<b>[判断辨析]</b><br>类（class）本身占不占用运行时的内存空间？对象呢？",
+      "back": "<b>类不占用内存空间</b>（类只是类型声明/蓝图）；<b>对象占用实际内存空间</b>。<br><i>真题陷阱：</i>“对象不占用内存空间，而类占用实际内存空间” → <b>×</b>（2005-2006）。",
+      "tags": [
+        "CPP09",
+        "类与对象",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 241,
+        "printed_page": 241,
+        "label": "李青 P.241 · 成员的访问控制"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP09_类与对象_封装访问控制与this指针.pdf",
+        "page": 29,
+        "label": "CPP09 · P.29"
+      }
+    },
+    {
+      "id": "fc_006",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "03",
+      "front": "<b>[判断辨析 | 近8年连考]</b><br>非静态成员函数中隐含的 <code>this</code> 指针是什么类型？能否执行 <code>this++</code> 或 <code>this = NULL</code>？",
+      "back": "<b>1. 类型：</b><code>类名 * const this</code>（<b>指针常量</b>，锁定指向当前调用对象）。<br><b>2. 能否修改指向：</b><b>不能！</b>执行 <code>this++</code> 或 <code>this = NULL</code> 都会编译报错。<br><i>真题：</i>2015-16、2017-18、2019-20 连续考查。",
+      "tags": [
+        "CPP09",
+        "this指针",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 288,
+        "printed_page": 288,
+        "label": "李青 P.288 · 第11章  静态成员及友元"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP11A_静态成员_静态数据成员与静态成员函数.pdf",
+        "page": 1,
+        "label": "CPP11A · P.1"
+      }
+    },
+    {
+      "id": "fc_007",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "03",
+      "front": "<b>[判断辨析 | 近8年连考]</b><br>类的非静态<b>常量成员函数</b>（<code>void f() const</code>）隐含的 <code>this</code> 指针完整类型是什么？它有何限制？",
+      "back": "<b>完整类型：<code>const 类名 * const this</code></b>（指向常量的指针常量，即常量指针常量）。<br><b>两个 const 含义：</b><br>• 第 1 个 <code>const</code>：不能通过 <code>this</code> 修改对象的普通成员变量；<br>• 第 2 个 <code>const</code>：不能更改 <code>this</code> 自身的指向。<br><i>真题：</i>2016-17、2018-19、2019-20 均有考查。",
+      "tags": [
+        "CPP09",
+        "const成员函数",
+        "this指针",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 288,
+        "printed_page": 288,
+        "label": "李青 P.288 · 第11章  静态成员及友元"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP11A_静态成员_静态数据成员与静态成员函数.pdf",
+        "page": 1,
+        "label": "CPP11A · P.1"
+      }
+    },
+    {
+      "id": "fc_008",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 2019-20 简答]</b><br>常对象（如 <code>const MIDI& m</code> 或 <code>const Point p</code>）能否调用非 <code>const</code> 成员函数？为什么？",
+      "back": "<b>不能通过编译！</b><br>原因：非常成员函数隐含形参为 <code>T* const this</code>，而常对象的地址类型为 <code>const T*</code>，不能去掉底层 <code>const</code> 绑定到非 <code>const</code> 指针上。<b>常对象只能调用 <code>const</code> 成员函数</b>（以及构造/析构函数）。",
+      "tags": [
+        "CPP09",
+        "const对象",
+        "简答高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_009",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "01",
+      "front": "<b>[概念对比坑]</b><br>区分 <code>const int *p</code>、<code>int const *p</code>、<code>int * const p</code> 和 <code>const int * const p</code> 的含义？",
+      "back": "口诀：<b>“const 在 * 左边修饰值，在 * 右边修饰指针本身”</b>。<br>• <code>const int *p</code> / <code>int const *p</code>：<b>常量指针</b>（不能改 <code>*p</code>，可以改 <code>p</code> 的指向）；<br>• <code>int * const p</code>：<b>指针常量</b>（必须初始化，不能改 <code>p</code> 的指向，可以改 <code>*p</code>）；<br>• <code>const int * const p</code>：既不能改 <code>*p</code> 也不能改 <code>p</code>。",
+      "tags": [
+        "CPP01-08",
+        "指针",
+        "const",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 241,
+        "printed_page": 241,
+        "label": "李青 P.241 · 成员的访问控制"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP09_类与对象_封装访问控制与this指针.pdf",
+        "page": 29,
+        "label": "CPP09 · P.29"
+      }
+    },
+    {
+      "id": "fc_010",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 2006-07]</b><br>类的 <code>const</code> 常量数据成员和引用数据成员应该在哪里初始化？能否在构造函数体内部用赋值语句初始化？",
+      "back": "<b>必须采用构造函数的成员初始化列表（冒号语法）初始化！</b><br>不能在构造函数体内部用 <code>=</code> 赋值（因为进入构造函数体时成员已经创建完毕，<code>const</code> 成员和引用不允许再被赋值）。",
+      "tags": [
+        "CPP09",
+        "CPP10",
+        "初始化列表",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_011",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[判断辨析 | 5年高频]</b><br>对比“引用”与“普通指针变量”在初始化和改绑上的核心区别！",
+      "back": "• <b>引用：</b>声明时<b>必须初始化</b>，绑定某已存在变量/对象，生命周期内<b>不可改绑</b>其他对象（2014-15, 2015-16, 2019-20 → <b>√</b>）。<br>• <b>普通指针：</b>定义时<b>不必初始化</b>（但建议置 NULL），生命周期内<b>可以改变指向</b>（2014-15, 2015-16“指针必须初始化且不能更改指向” → <b>×</b>）。",
+      "tags": [
+        "CPP01-08",
+        "引用",
+        "指针",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_012",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[概念坑]</b><br>C++ 中能否定义：① 空引用；② 引用的数组；③ 数组的引用；④ 函数的引用；⑤ 指向引用的指针？",
+      "back": "• 空引用：<b>不能</b>（必须绑定有效对象）<br>• 引用的数组（<code>int& a[3]</code>）：<b>不能</b><br>• 指向引用的指针（<code>int& *p</code>）：<b>不能</b>（引用不是独立对象，无独立地址）<br>• 指针的引用（<code>int* &p</code>）：<b>可以！</b>（填空题常考，用于交换指针）<br>• 数组的引用（<code>int (&a)[3]</code>）：<b>可以</b>（但需指明维数）；常见考题口诀“不能对数组名/函数名直接建立普通类型引用变量”。",
+      "tags": [
+        "CPP01-08",
+        "引用",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_013",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "01",
+      "front": "<b>[概念对比坑]</b><br><code>void f(int &a)</code> 和 <code>void g(const int &a)</code> 在传参时有何区别？实参可以是 <code>x + y</code> 或字面量 <code>5</code> 吗？",
+      "back": "• <b>非 const 引用 <code>int &a</code>：</b>只能绑定左值变量，<b>不能</b>传 <code>x + y</code> 或字面量 <code>5</code>（临时右值）；<br>• <b>const 引用 <code>const int &a</code>：</b>既可以接左值变量，<b>也可以接常量 <code>5</code> 和临时表达式 <code>x + y</code></b>（并会延长临时对象生命期）。",
+      "tags": [
+        "CPP01-08",
+        "const引用",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 241,
+        "printed_page": 241,
+        "label": "李青 P.241 · 成员的访问控制"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP09_类与对象_封装访问控制与this指针.pdf",
+        "page": 29,
+        "label": "CPP09 · P.29"
+      }
+    },
+    {
+      "id": "fc_014",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[判断辨析 | 2014-15, 2015-16]</b><br>返回引用的函数有哪些优势？能否返回函数内部局部变量或值传递形参的引用？",
+      "back": "• <b>优势：</b>函数调用可作为<b>左值</b>（如 <code>arr[i] = 10</code>），且避免了返回时创建临时无名对象的拷贝开销（2015-16 → <b>√</b>）。<br>• <b>禁忌：</b><b>绝对不能</b>返回函数内局部变量或值传递形参的引用，因为函数返回后栈帧销毁，会成为<b>悬空引用</b>（2014-15 → <b>×</b>）。",
+      "tags": [
+        "CPP01-08",
+        "引用返回",
+        "左值",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_015",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 2014-15]</b><br>值返回函数（如 <code>double sqrt(double)</code> 或 <code>operator++(int)</code>）的调用结果为什么一般不能作左值？",
+      "back": "因为值返回会产生一个<b>无名的临时对象（右值）</b>，通常没有持久内存地址（或生命周期在表达式结束时销毁），所以不能对其赋值（不能作左值）。",
+      "tags": [
+        "CPP01-08",
+        "CPP12",
+        "左值",
+        "右值",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_016",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[判断辨析 | 2018-19]</b><br>执行 <code>delete p;</code> 之后，指针变量 <code>p</code> 本身是否被删除（不再存在）？此时 <code>p</code> 成什么了？",
+      "back": "<b>×（指针变量 <code>p</code> 依然存在！）</b><br><code>delete p;</code> 释放的是 <code>p</code> <b>所指向的堆内存空间</b>，并不是删除指针变量 <code>p</code> 本身。释放后 <code>p</code> 仍保留原地址成为<b>悬空指针（野指针）</b>，最佳实践是紧接着写 <code>p = NULL;</code>（或 <code>nullptr</code>）。",
+      "tags": [
+        "CPP01-08",
+        "delete",
+        "悬空指针",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_017",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 5年必背]</b><br>“C++ 程序中，任何类都一定有默认的构造函数。”这句话对吗？",
+      "back": "<b>×（错误！）</b><br>只要程序员显式定义了<b>任意</b>一个构造函数（如带参数的构造函数或拷贝构造函数），且没有手写无参构造函数，编译器就<b>不再</b>自动生成默认无参构造函数！<br><i>真题年份：</i>2006-07、2008-09、2009-10、2012-13、2019-20。",
+      "tags": [
+        "CPP10",
+        "默认构造函数",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_018",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 2009-10, 2014-15, 2017-18]</b><br>区分两句极易混淆的真题：<br>①“任何类都有构造函数、复制构造函数、析构函数、赋值运算符函数。”<br>②“任何类都至少有一个赋值运算符函数。”",
+      "back": "<b>两句均判 √（正确）！</b><br>注意区分“默认构造函数（无参）”与“构造函数”：<br>• 如果你写了带参构造，类仍有构造函数（带参的），只是没有“默认（无参）构造函数”；<br>• 编译器默认提供拷贝构造、析构和赋值运算符（除非显式禁用），所以“任何类都有这四类成员函数 / 至少有一个构造与一个析构”在真题口径下判 <b>√</b>。",
+      "tags": [
+        "CPP10",
+        "四大特殊成员",
+        "判断坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_019",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 6年真题]</b><br>一个类可以有多个构造函数吗？可以有多个析构函数（重载析构函数）吗？",
+      "back": "• <b>构造函数：</b>可以重载（一个类可有多个不同参数表的构造函数），<b>√</b>。<br>• <b>析构函数：</b>没有参数、没有返回值，<b>绝对不能重载</b>，一个类只能有<b>唯一一个</b>析构函数！<br><i>真题：</i>“可以重载类的析构函数” → <b>×</b>（2005-06, 06-07, 09-10, 10-11, 13-14, 15-16）。",
+      "tags": [
+        "CPP10",
+        "析构函数",
+        "构造函数",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_020",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 5年真题]</b><br>“所有对象（包括全局对象、局部对象、动态堆对象）都是先构造后析构，且程序结束时系统自动调用所有对象的析构函数。”对吗？",
+      "back": "<b>×（错误！）</b><br>1. 只有同一作用域的<b>局部自动对象</b>与<b>全局对象</b>严格遵循“先构造后析构”；<br>2. 通过 <code>new</code> 创建的<b>动态堆对象</b>，其生命周期由程序员控制：只有显式 <code>delete</code> 时才调用析构函数；若忘记 <code>delete</code>，程序结束时系统<b>不会</b>自动调用它的析构函数！",
+      "tags": [
+        "CPP10",
+        "对象生存期",
+        "析构顺序",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_021",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 4年真题]</b><br>创建具有 10 个元素的对象数组（如 <code>A arr[10];</code> 或 <code>A *p = new A[10];</code>）时，调用几次构造函数？要求类 A 必须有什么构造函数？",
+      "back": "1. 调用 <b>10 次</b>构造函数（析构时按逆序调用 10 次析构函数）；<br>2. 若未提供初始化列表逐一初始化，类 A <b>必须拥有默认（无参或全缺省）构造函数</b>，否则编译报错！",
+      "tags": [
+        "CPP10",
+        "对象数组",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_022",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 4年真题]</b><br>语句 <code>p = new A;</code> 与 <code>p = (A*)malloc(sizeof(A));</code> / <code>calloc(1, sizeof(A))</code> 有何本质区别？",
+      "back": "• <code>new</code> / <code>delete</code> 是 C++ 运算符：分配内存并<b>自动调用构造函数</b>（<code>delete</code> 调析构函数）；<br>• <code>malloc</code> / <code>calloc</code> / <code>free</code> 是 C 库函数：仅按字节分配/释放原始内存，<b>不会调用构造函数和析构函数</b>！<br><i>真题：</i>2012-13, 2013-14, 2014-15 连考判 <b>×</b>。",
+      "tags": [
+        "CPP10",
+        "new与malloc",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_023",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 2005-06, 2006-07]</b><br>能否通过显式调用对象的析构函数（如 <code>obj.~MyClass();</code>）来销毁（释放）该对象？",
+      "back": "<b>×（不建议/判错）</b><br>显式调用析构函数只会执行析构函数体中的语句，<b>并不会释放对象本身的栈或堆内存</b>；而且对象离开作用域时系统还会再次自动调用析构函数，极易导致资源重复释放崩溃！",
+      "tags": [
+        "CPP10",
+        "显式析构",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_024",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "03",
+      "front": "<b>[判断辨析 | 2018-19]</b><br>构造函数或拷贝构造函数的初始化列表（冒号语法）中未写出的成员，编译器会如何处理？",
+      "back": "<b>√（会自动按默认方式初始化）</b><br>对于基本类型成员，未显式初始化时值为未定义（若是全局/静态则为0）；对于<b>类类型成员对象（组合对象）</b>，编译器会自动调用其<b>默认构造函数</b>进行初始化（注：若该成员类没有默认构造且未在初始化列表显式传参，则编译报错）。",
+      "tags": [
+        "CPP10",
+        "初始化列表",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 288,
+        "printed_page": 288,
+        "label": "李青 P.288 · 第11章  静态成员及友元"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP11A_静态成员_静态数据成员与静态成员函数.pdf",
+        "page": 1,
+        "label": "CPP11A · P.1"
+      }
+    },
+    {
+      "id": "fc_025",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 4年高频]</b><br>执行 <code>a = b;</code>（<code>a</code>、<code>b</code> 为已存在的同类对象）时，系统调用的是拷贝构造函数还是赋值运算符函数？",
+      "back": "<b>调用赋值运算符函数 <code>operator=</code>，而不是拷贝构造函数！</b><br>区分黄金法则：<b>“创建新对象并初始化”</b>用拷贝构造（<code>A a = b;</code>、<code>A a(b);</code>、值传参、值返回）；<b>“已有对象被改写”</b>用赋值运算符（<code>a = b;</code>）。<br><i>真题：</i>“执行赋值运算时自动调用复制构造函数” → <b>×</b>（08-09, 09-10, 12-13, 17-18）。",
+      "tags": [
+        "CPP10",
+        "拷贝构造",
+        "赋值运算符",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_026",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[概念必背]</b><br>拷贝构造函数会在哪 <b>3 种经典场景</b>下被自动调用？",
+      "back": "1. 用一个已存在对象初始化一个新对象：<code>A b(a);</code> 或 <code>A b = a;</code><br>2. 函数形参为<b>类的对象（值传递）</b>，实参传给形参时（2019-20 Q1-04 考）<br>3. 函数返回类型为<b>类的对象（值返回）</b>时（未开启 RVO 省略的情况下）",
+      "tags": [
+        "CPP10",
+        "拷贝构造调用时机",
+        "概念必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_027",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[概念坑]</b><br>为什么拷贝构造函数的形参必须是<b>引用</b>（<code>const T& other</code>），而不能写成值传递（<code>T other</code>）？",
+      "back": "若写成值传递 <code>T(T other)</code>，调用拷贝构造函数时实参拷贝给形参 <code>other</code> <b>又需要调用拷贝构造函数</b>，导致<b>无限递归</b>，编译器直接报错！加 <code>const</code> 则可接收临时对象和常对象。",
+      "tags": [
+        "CPP10",
+        "拷贝构造",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_028",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 2010-11, 2014-15]</b><br>“只要类的对象不带有指针/堆资源，就一定不需要自定义拷贝构造函数和析构函数。”这句话对吗？",
+      "back": "<b>×（错误！）</b><br>即使类没有堆内存指针，如果类中含有<b>静态数据成员（如对象计数器 <code>NumObjs</code>）</b>，系统默认拷贝构造只会按成员逐一拷贝，<b>不会递增静态计数器</b>！但析构时会递减，导致计数错误或设备提前关闭（如 2019-20 `MIDI` 简答题与 2015-16 `Test1`）。",
+      "tags": [
+        "CPP10",
+        "CPP11",
+        "静态成员",
+        "拷贝构造",
+        "判断坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_029",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[概念必背]</b><br>什么是浅拷贝（Shallow Copy）带来的“Double Free”崩溃？如何用“三法则（Rule of Three）”解决？",
+      "back": "• <b>浅拷贝灾难：</b>默认拷贝构造/赋值只复制指针地址，两个对象的指针指向同一块堆内存。一个对象析构 <code>delete[]</code> 后，另一个对象成了悬空指针，再次析构时重复释放同一地址导致程序崩溃！<br>• <b>Rule of Three：</b>一旦类管理了动态资源，必须同时手写：<b>① 析构函数、② 深拷贝构造函数、③ 深赋值运算符 <code>operator=</code></b>。",
+      "tags": [
+        "CPP10",
+        "深浅拷贝",
+        "三法则",
+        "概念必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_030",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 2005-06]</b><br>组合类 C 中依次定义了成员对象 <code>A a;</code> 和 <code>B b;</code>，构造 C 对象时构造和析构的执行顺序分别是什么？",
+      "back": "<b>构造顺序：</b>先 <code>A</code> → 再 <code>B</code> → 最后 <code>C</code> 构造函数体（按类内成员声明顺序，<b>与初始化列表书写顺序无关</b>！）；<br><b>析构顺序：</b>严格逆序，先 <code>~C()</code> → 再 <code>~B()</code> → 最后 <code>~A()</code>。",
+      "tags": [
+        "CPP10",
+        "组合类",
+        "构造顺序",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_031",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "03",
+      "front": "<b>[判断辨析 | 6年必背]</b><br>类的静态（<code>static</code>）数据成员何时创建和初始化？它占不占用具体对象的存储空间？",
+      "back": "1. <b>存储空间：</b>属于整个类所有对象共享，存储在全局/静态数据区，<b>不占用具体对象的存储空间（不计入 <code>sizeof(obj)</code>）</b>；<br>2. <b>创建时机：</b>在 <b><code>main()</code> 函数执行之前</b>即创建并初始化，程序结束时销毁（并非创建第一个对象时才定义！2018-19 Q1-06 考此坑 → <b>×</b>）；<br>3. <b>定义语法：</b>类内声明，必须在<b>类外全局作用域定义并初始化</b>（去掉 <code>static</code>）。",
+      "tags": [
+        "CPP11",
+        "静态数据成员",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 288,
+        "printed_page": 288,
+        "label": "李青 P.288 · 第11章  静态成员及友元"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP11A_静态成员_静态数据成员与静态成员函数.pdf",
+        "page": 1,
+        "label": "CPP11A · P.1"
+      }
+    },
+    {
+      "id": "fc_032",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "03",
+      "front": "<b>[判断辨析 | 5年必背]</b><br>静态成员函数有 <code>this</code> 指针吗？能否通过 <code>类名::函数名()</code> 直接调用？能否访问非静态成员？",
+      "back": "1. <b>无 <code>this</code> 指针：</b>静态成员函数不与特定对象绑定，<b>没有隐含的 <code>this</code> 指针</b>；<br>2. <b>调用方式：</b>既可以通过对象调，也可直接用 <b><code>类名::静态函数()</code></b> 调用（“只能通过对象调用” → <b>×</b>）；<br>3. <b>访问限制：</b>不能直接访问非静态数据成员和非静态成员函数（除非传入具体对象引用/指针），只能直接访问静态成员。",
+      "tags": [
+        "CPP11",
+        "静态成员函数",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 288,
+        "printed_page": 288,
+        "label": "李青 P.288 · 第11章  静态成员及友元"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP11A_静态成员_静态数据成员与静态成员函数.pdf",
+        "page": 1,
+        "label": "CPP11A · P.1"
+      }
+    },
+    {
+      "id": "fc_033",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 5年必背]</b><br>友元函数是类的成员函数吗？它有 <code>this</code> 指针吗？它能访问类的哪些成员？",
+      "back": "1. <b>不是类的成员函数</b>（在类外定义时不能加 <code>类名::</code>）；<br>2. <b>没有 <code>this</code> 指针</b>（因此双目运算符作友元需要写两个形参）；<br>3. <b>访问权限：</b>可以访问该类对象的 <code>public</code>、<code>protected</code> 和 <code>private</code> 所有成员！",
+      "tags": [
+        "CPP11",
+        "友元函数",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_034",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 2012-13]</b><br>友元关系的三大“不”特性（非对称、非传递、非继承）是什么？",
+      "back": "1. <b>不具有对称性（单向）：</b>A 是 B 的友元，B 不一定是 A 的友元；<br>2. <b>不具有传递性：</b>函数 <code>f</code> 是类 A 的友元，类 A 是类 B 的友元，<code>f</code> <b>不是</b>类 B 的友元（2012-13 Q1-07 → <b>√</b>）；<br>3. <b>不被继承：</b>基类的友元不是派生类的友元。",
+      "tags": [
+        "CPP11",
+        "友元特性",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_035",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 9题连考必背]</b><br>C++ 中哪 <b>5 个运算符绝对不能被重载</b>？运算符重载有哪 <b>4 个“不能改变”</b>？",
+      "back": "<b>5 个禁止重载的运算符：</b><code>.</code>（成员访问）、<code>.*</code>（成员指针访问）、<code>::</code>（作用域分辨）、<code>?:</code>（三目条件）、<code>sizeof</code>。<br><b>4 个不能改变：</b>① 不能改变<b>操作数个数</b>；② 不能改变<b>优先级</b>；③ 不能改变<b>结合性</b>；④ 不能创造新运算符且重载函数<b>不能使用带默认值的参数</b>。",
+      "tags": [
+        "CPP12",
+        "运算符重载规则",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_036",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 3年真题]</b><br>为什么重载后置自增 <code>operator++(int)</code> 时要加一个 <code>int</code> 参数？它需要用户传实参吗？前/后置返回类型有何区别？",
+      "back": "1. <b>哑元参数意义：</b><code>int</code> 仅用于编译器区分前置和后置重载，<b>并不需要调用时另外传递整型值</b>（2018-19 Q1-07“需要另外传递整型值” → <b>×</b>）；<br>2. <b>返回类型：</b>前置 <code>++c</code> 应返回<b>引用 <code>T&</code></b>（可作左值如 <code>++++c</code>）；后置 <code>c++</code> 必须返回<b>对象值 <code>T</code></b>（不可作左值）。",
+      "tags": [
+        "CPP12",
+        "前后置自增",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_037",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 2014-15, 2012-13]</b><br>为什么流运算符 <code>&lt;&lt;</code> 和 <code>&gt;&gt;</code> 必须重载为友元（或全局函数）而不能是本类的非静态成员函数？",
+      "back": "根本原因：因为双目运算符的<b>左操作数是流对象（<code>ostream&</code> / <code>istream&</code>），而不是本类对象</b>！（若写成成员函数，左操作数强制为 <code>*this</code>，调用会变成别扭的 <code>obj &lt;&lt; cout</code>）。<br><i>真题陷阱：</i>“根本原因是因为需要访问私有成员” → <b>×</b>（2014-15 Q1-07）。",
+      "tags": [
+        "CPP12",
+        "流运算符",
+        "简答判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_038",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[概念必背]</b><br>哪 4 个运算符在 C++ 中<b>只能</b>作为类的非静态成员函数重载（不能作为友元/全局函数重载）？",
+      "back": "口诀：<b>“赋下括指”</b>：<br>1. <code>=</code>（赋值运算符）<br>2. <code>[]</code>（下标运算符）<br>3. <code>()</code>（函数调用运算符）<br>4. <code>-&gt;</code>（成员指针访问运算符）<br><i>补充：</i>类型转换运算符 <code>operator Type()</code> 也只能是成员函数。",
+      "tags": [
+        "CPP12",
+        "成员重载限制",
+        "概念必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_039",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[概念坑]</b><br>为什么双目运算符（如 <code>+</code>）常设计为友元函数而不是成员函数？（参考 <code>Complex</code>：<code>5 + c</code> vs <code>c + 5</code>）",
+      "back": "如果把 <code>operator+</code> 设计成成员函数，<code>c + 5</code> 可通过转换构造函数隐式转为 <code>c.operator+(Complex(5))</code>，但 <b><code>5 + c</code> 会编译报错</b>（因为 <code>5</code> 是内置 <code>int</code> 没有成员函数）！重载为<b>友元函数</b>后，左右两个参数均可对称发生隐式类型转换！",
+      "tags": [
+        "CPP12",
+        "友元与隐式转换",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_040",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 2010-11]</b><br>系统提供的默认赋值运算符 <code>operator=</code> 的行为是什么？什么时候会出问题？",
+      "back": "默认赋值运算符的功能是：<b>按非静态数据成员依次执行赋值运算（浅赋值）</b>（2010-11 Q1-11 → <b>√</b>）。<br>当类内有动态堆内存指针时，浅赋值会导致：① 左操作数原有堆内存泄漏；② 两对象指向同一块内存，析构时 double free 崩溃。",
+      "tags": [
+        "CPP10",
+        "CPP12",
+        "默认赋值",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_041",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 13题全14年第一高频!]</b><br>派生类是否继承了基类的 <code>private</code> 成员？派生类成员函数能否直接访问基类的 <code>private</code> 成员？",
+      "back": "1. <b>继承了！</b>基类的 <code>private</code> 数据成员在派生类对象中<b>确实存在并占用内存</b>（因此“不继承基类 private 成员” → <b>×</b>）；<br>2. <b>但不可直接访问！</b>它被访问权限隔离，派生类新增成员函数<b>不能直接访问</b>，只能通过从基类继承的非私有（<code>public</code>/<code>protected</code>）成员函数间接访问；<br>3. <b>不继承的特殊成员：</b>基类的构造函数、析构函数、友元关系不被继承。",
+      "tags": [
+        "CPP13",
+        "private继承",
+        "访问控制",
+        "判断第一高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_042",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[填空必背 | 2006-07]</b><br>三种继承方式（<code>public</code> / <code>protected</code> / <code>private</code>）下，基类 <code>public</code>、<code>protected</code>、<code>private</code> 成员在派生类中的访问属性分别是？",
+      "back": "记法：<b>取基类属性与继承方式中“更严格”的那个；基类 <code>private</code> 永远“不可访问”</b>：<br>• <b>public 继承：</b><code>public → public</code>，<code>protected → protected</code>，<code>private → 不可访问</code>；<br>• <b>protected 继承：</b><code>public → protected</code>，<code>protected → protected</code>，<code>private → 不可访问</code>；<br>• <b>private 继承：</b><code>public → private</code>，<code>protected → private</code>，<code>private → 不可访问</code>。",
+      "tags": [
+        "CPP13",
+        "三种继承方式",
+        "填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_043",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 5年高频]</b><br>同时存在基类、派生类内嵌成员对象（组合对象）和派生类自身时，构造与析构的严格顺序是什么？",
+      "back": "• <b>构造顺序（3 步）：</b>① <b>基类</b>构造函数 → ② 派生类内嵌<b>成员对象</b>的构造函数 → ③ <b>派生类</b>自身构造函数体；<br>• <b>析构顺序：</b>严格逆序（① 派生类析构 → ② 内嵌成员对象析构 → ③ 基类析构）。<br><i>真题陷阱：</i>“先派生再基类”或“析构时先基类后派生类”均判 <b>×</b>！",
+      "tags": [
+        "CPP13",
+        "派生类构造析构顺序",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_044",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 3年真题]</b><br>构造函数和析构函数能否声明为虚函数（<code>virtual</code>）？各自的原因是什么？",
+      "back": "• <b>构造函数：绝对不能是虚函数！</b>（构造时尚未建立完整的对象与虚表指针 vptr，虚函数机制无法工作）；<br>• <b>析构函数：可以且强烈建议声明为虚函数！</b>当用 <code>delete 基类指针;</code> 释放派生类对象时，若基类析构非虚函数，只会调基类析构而跳过派生类析构，造成<b>内存泄漏</b>。",
+      "tags": [
+        "CPP13",
+        "虚析构",
+        "虚函数",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_045",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 7年必背]</b><br>含有纯虚函数的类叫什么类？关于它能/不能做什么，有哪些必考判断结论？",
+      "back": "叫<b>抽象类</b>（纯虚函数写法：<code>virtual 返回类型 函数名(参数) = 0;</code>）。<br>• <b>不能做：</b>不能创建抽象类的对象、不能作为函数值传递形参/返回类型（2018-19 Q1-10 考！）；<br>• <b>可以做：</b><b>可以定义抽象类的指针变量和声明抽象类的引用</b>（指向/绑定派生类对象）；<br>• <b>子类义务：</b>派生类若未重写全部纯虚函数，则派生类仍为抽象类。",
+      "tags": [
+        "CPP13",
+        "抽象类",
+        "纯虚函数",
+        "判断必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_046",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 2018-19, 2019-20]</b><br>赋值兼容规则（公有继承下）：基类指针/引用能否绑定派生类对象？反过来，能否用基类对象初始化派生类的引用？",
+      "back": "<b>单向向上兼容（Is-a 关系）：</b><br>• 基类对象 = 派生类对象（可以，切片）；基类指针/引用绑定派生类对象 → <b>√（可以！2018-19）</b>；<br>• 用基类对象初始化派生类的引用（<code>Derived &r = baseObj;</code>） → <b>×（不可以！2019-20）</b>。",
+      "tags": [
+        "CPP13",
+        "赋值兼容",
+        "判断高频"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_047",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[概念对比坑 | 极重要]</b><br>精准区分 C++ 面向对象中的三大易混概念：<b>函数重载（Overload）</b> vs <b>重写/覆盖（Override）</b> vs <b>重定义/隐藏（Hide）</b>！",
+      "back": "• <b>重载（Overload）：</b><b>同一作用域内</b>，函数名相同、参数列表（类型/个数/顺序）不同，返回值无关；<br>• <b>重写/覆盖（Override）：</b>基类有 <code>virtual</code>，派生类定义<b>完全同原型</b>（函数名、参数、返回类型均相同）的函数，实现运行时<b>动态多态</b>；<br>• <b>重定义/隐藏（Hide）：</b>基类与派生类函数同名，但<b>不满足重写条件</b>（或基类非虚、或参数不同），基类同名函数被隐藏，调用只看指针/对象静态类型！",
+      "tags": [
+        "CPP13",
+        "重载",
+        "重写",
+        "隐藏",
+        "概念必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_048",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[概念必背]</b><br>触发运行时<b>动态联编（多态）</b>必须同时满足哪 3 个缺一不可的条件？",
+      "back": "1. 存在公有继承关系，且基类中函数声明为 <b><code>virtual</code> 虚函数</b>；<br>2. 派生类<b>重写（Override）</b>了该虚函数（原型完全一致）；<br>3. <b>必须通过基类指针或基类引用</b>调用该虚函数！<br><i>陷阱：</i>如果通过基类对象（按值传参或 <code>Base b = d; b.show();</code>）调用，会发生<b>对象切片</b>，退化为静态联编调用基类版本！",
+      "tags": [
+        "CPP13",
+        "动态联编",
+        "对象切片",
+        "概念必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_049",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[判断辨析 | 2005-06]</b><br>全局函数（非成员函数）或静态成员函数能否声明为虚函数（<code>virtual</code>）？",
+      "back": "<b>不能！</b><br>只有类的<b>非静态成员函数</b>才能被声明为虚函数（2005-06 Q1-13 → <b>√</b>）。因为虚函数依赖对象的 <code>this</code> 指针和虚函数表指针 <code>vptr</code>。",
+      "tags": [
+        "CPP13",
+        "虚函数规则",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_050",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[简答对比坑 | 2006-07]</b><br>一个类模板中能否包含虚函数？一个普通类模板的成员函数能否是成员函数模板？（扩展易错点）",
+      "back": "1. 普通类的模板成员函数不能为虚函数；<br>2. <b>类模板</b>本身可以有虚函数（如 <code>2016-2017 Q3-03</code> 中的抽象类模板 <code>myVEC&lt;T&gt;</code> 定义了纯虚函数 <code>virtual void Show(...) const = 0;</code>），具体实例化成模板类后参与正常多态！",
+      "tags": [
+        "CPP13",
+        "CPP_模板",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_051",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "06",
+      "front": "<b>[判断辨析 | 2018-19]</b><br>编译器是直接编译类模板（<code>template &lt;typename T&gt; class Stack</code>）本身，还是编译实例化后的模板类？",
+      "back": "<b>系统并不直接编译类模板本身，而是编译用具体数据类型实例化后的模板类</b>（如 <code>Stack&lt;int&gt;</code>、<code>Stack&lt;char&gt;</code>），这称为“二次编译/迟后编译”。（2018-19 Q1-05 → <b>√</b>）。",
+      "tags": [
+        "CPP_模板",
+        "类模板实例化",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_052",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "06",
+      "front": "<b>[概念坑 | 2004-05]</b><br>函数模板 <code>template &lt;class T&gt; T myMax(T x, T y)</code> 在比较两个 C 风格字符串 <code>myMax(\"abc\", \"abcd\")</code> 时会出什么问题？如何解决？",
+      "back": "直接模板推导会让 <code>T = const char*</code>，从而<b>比较两个字符串常量的内存首地址</b>而非字符串字典序内容！<br><b>解决办法：</b>编写针对 <code>const char*</code> 的非模板重载函数或模板特化，内部使用 <code>strcmp(x, y) &gt; 0</code> 比较内容。",
+      "tags": [
+        "CPP_模板",
+        "C字符串",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_053",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[读程序/概念坑]</b><br>关于 C 风格字符串与指针：<code>char str[] = \"smart\"; cout &lt;&lt; str + 2;</code> 输出什么？若要输出字符 <code>'a'</code> 的地址怎么办？",
+      "back": "• <code>cout &lt;&lt; str + 2;</code> 输出 <b><code>art</code></b>（<code>cout</code> 遇到 <code>char*</code> 会把它当作 C 字符串从该地址一直打印到 <code>'\\0'</code>）；<br>• 若只想打印 <code>str+2</code> 的指针地址值，需强转为 <code>(void*)(str + 2)</code>。",
+      "tags": [
+        "CPP01-08",
+        "C字符串",
+        "指针偏移",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_054",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "07",
+      "front": "<b>[读程序坑 | 2006-07, 2008-09]</b><br><code>iomanip</code> 格式控制符中，<code>setw(n)</code> / <code>setfill('0')</code> 与 <code>setprecision(n)</code> / <code>fixed</code> 的作用域有什么不同？",
+      "back": "• <b><code>setw(n)</code>：一次性有效</b>，只作用于<b>紧随其后的那一个输出项</b>，输出后自动恢复默认宽度 0；<br>• <b><code>setfill('0')</code>、<code>setprecision(n)</code>、<code>fixed</code>：持久有效</b>，设置后一直保持到下一次修改为止！",
+      "tags": [
+        "CPP14-15",
+        "iomanip",
+        "格式控制",
+        "读程序坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 367,
+        "printed_page": 367,
+        "label": "李青 P.367 · 文件 I/O 流"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP14B_IO流_文本与二进制文件流读写.pdf",
+        "page": 3,
+        "label": "CPP14B · P.3"
+      }
+    },
+    {
+      "id": "fc_055",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "06",
+      "front": "<b>[概念坑]</b><br>原版笔记纠偏：当类模板有多个类型参数时，写法 <code>Template &lt;typename T,typename,P&gt;</code> 哪里错了？正确写法是什么？",
+      "back": "原笔记有 3 处笔误：<br>1. <code>template</code> 必须全小写（不能大写 <code>Template</code>）；<br>2. 参数之间不能多逗号，正确为 <code>template &lt;typename T, typename P&gt;</code>；<br>3. 模板声明末尾不加分号。",
+      "tags": [
+        "CPP_模板",
+        "语法纠偏"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_056",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "01",
+      "front": "<b>[概念必背]</b><br>在 <code>const</code> 成员函数内部，如果确实需要修改某一个统计/缓存成员变量，可以使用哪个 C++ 关键字修饰该成员变量？",
+      "back": "<b><code>mutable</code></b> 关键字（例如 <code>mutable int accessCount;</code>）。被 <code>mutable</code> 修饰的数据成员，即使在 <code>const</code> 成员函数或 <code>const</code> 对象中也可以被修改。",
+      "tags": [
+        "CPP09",
+        "const",
+        "mutable",
+        "概念"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 241,
+        "printed_page": 241,
+        "label": "李青 P.241 · 成员的访问控制"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP09_类与对象_封装访问控制与this指针.pdf",
+        "page": 29,
+        "label": "CPP09 · P.29"
+      }
+    },
+    {
+      "id": "fc_057",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[判断辨析 | 2013-14]</b><br>C++ 程序中，可以设计参数带默认值的函数吗？设置默认参数有什么规则？",
+      "back": "<b>√（可以）</b>。<br>规则：① 默认参数必须<b>从右向左</b>连续设置（即某参数设了默认值，其右侧所有参数都必须有默认值）；② 若函数有声明和定义，默认参数只能写在<b>函数声明</b>中，类外定义不能重复写。",
+      "tags": [
+        "CPP01-08",
+        "默认参数",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_058",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "01",
+      "front": "<b>[概念坑 | 2005-06]</b><br>在函数调用和表达式计算中，哪些操作可能修改实参？如何利用 <code>const</code> 防止误改实参？",
+      "back": "• 值传递（<code>T x</code>）：形参是实参副本，<b>不能</b>修改实参；<br>• 引用传递（<code>T &amp;x</code>）与指针传递（<code>T *p</code>）：<b>可以</b>修改实参；<br>• 常引用（<code>const T &amp;x</code>）与常量指针（<code>const T *p</code>）：既享受零拷贝高效传参，又通过编译检查<b>禁止修改实参</b>！",
+      "tags": [
+        "CPP01-08",
+        "传参方式",
+        "const"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 241,
+        "printed_page": 241,
+        "label": "李青 P.241 · 成员的访问控制"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP09_类与对象_封装访问控制与this指针.pdf",
+        "page": 29,
+        "label": "CPP09 · P.29"
+      }
+    },
+    {
+      "id": "fc_059",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[概念必背 | 2016-17, 2019-20]</b><br>简述派生类构造函数调用顺序中，如果基类<b>没有</b>默认构造函数（只有带参构造），派生类必须怎么写？",
+      "back": "派生类构造函数的<b>成员初始化列表（冒号语法）</b>中，必须显式写出 <code>Base(参数)</code> 来调用基类的带参构造函数；否则编译器尝试默认调用 <code>Base()</code> 会直接编译报错！（2012-13 Q3-07 简答考）。",
+      "tags": [
+        "CPP13",
+        "CPP10",
+        "基类无默认构造",
+        "简答"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_060",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "01",
+      "front": "<b>[概念坑 | 2012-13]</b><br>对于复数类 <code>Complex</code>，写出 <code>c *= c;</code> 时为什么很容易算错？如何避免？",
+      "back": "如果直接写 <code>re = re * c.re - im * c.im; im = re * c.im + im * c.re;</code>，当实参 <code>c</code> 就是 <code>*this</code> 时，第一行修改后的新 <code>re</code> 会污染第二行的计算！<br><b>解决：</b>用临时变量 <code>double old_re = re;</code> 或创建临时 <code>Complex temp(...)</code> 先算完再赋回 <code>*this</code>。",
+      "tags": [
+        "CPP12",
+        "别名陷阱",
+        "Complex",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 241,
+        "printed_page": 241,
+        "label": "李青 P.241 · 成员的访问控制"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP09_类与对象_封装访问控制与this指针.pdf",
+        "page": 29,
+        "label": "CPP09 · P.29"
+      }
+    },
+    {
+      "id": "fc_061",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[概念必背 | 2012-13]</b><br>矩阵类 <code>Matrix</code> 如何实现双方括号访问 <code>mat[i][j]</code>？两个 <code>[]</code> 分别是什么？",
+      "back": "1. <b>第一个 <code>[]</code>：</b><code>Matrix</code> 类重载的 <code>operator[](int i)</code>，返回第 <code>i</code> 行的首地址指针（如 <code>T*</code>）；<br>2. <b>第二个 <code>[]</code>：</b>C++ 内置的指针下标运算 <code>ptr[j]</code>，取该行第 <code>j</code> 个元素引用！（2012-13 Q2-04 简答考）。",
+      "tags": [
+        "CPP12",
+        "下标重载",
+        "矩阵",
+        "简答"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_062",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[概念坑 | 2005-06]</b><br>关于构造函数、析构函数、友元函数、非成员函数，下列哪个<b>不能重载</b>？",
+      "back": "<b>析构函数不能重载！</b>（2005-06 Q2-05）。构造函数、普通成员函数、友元函数、非成员函数都可以按参数表不同进行重载。",
+      "tags": [
+        "CPP10",
+        "函数重载限制",
+        "选择"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_063",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[概念坑 | 2013-14]</b><br>C++ 中动态创建和释放一个对象数组，<code>new[]</code> 必须与什么配对？如果错用 <code>delete p;</code> 会怎样？",
+      "back": "必须与 <b><code>delete [] p;</code></b> 配对！<br>如果用 <code>delete p;</code> 释放 <code>new T[N]</code> 申请的对象数组，系统可能只调用第一个元素的析构函数（甚至堆损坏未定义行为），导致后续元素的资源泄漏。",
+      "tags": [
+        "CPP10",
+        "new[]与delete[]",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_064",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[概念必背 | 2008-09, 2014-15]</b><br>C++ 类定义外部实现成员函数时，若类内声明了默认参数，类外定义还能再写默认参数值吗？",
+      "back": "<b>不能！</b>默认参数值只能在<b>函数声明（类内）</b>中指定一次，类外定义函数头时不能重复写出 <code>= 默认值</code>，否则编译报错（重定义默认实参）。",
+      "tags": [
+        "CPP09",
+        "默认参数",
+        "类外定义",
+        "概念坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_065",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "06",
+      "front": "<b>[概念坑 | 2016-17]</b><br>为什么类模板全特化版本（如 <code>template &lt;&gt; class myVector&lt;char&gt;</code>）要单独存在？",
+      "back": "因为不同类型对同一操作可能有不同表现要求：例如通用 <code>myVector&lt;T&gt;</code> 输出用圆括号和逗号分隔 <code>(1, 2)</code>，而 <code>myVector&lt;char&gt;</code> 可以全特化为直接按字符串形式输出（2016-17 Q3-03）。",
+      "tags": [
+        "CPP_模板",
+        "模板特化",
+        "读程序"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_066",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[判断辨析 | 2020-21 Q1-01 必看坑]</b><br>若有 <code>int a = 0;</code>，C++ 表达式 <code>(1 &lt;= a &lt;= 2)</code> 的值是 <code>true</code> 还是 <code>false</code>？",
+      "back": "<b>true（真）！</b>（原题判断“为 false” → <b>×</b>）<br>原因：关系运算符 <code>&lt;=</code> 是<b>左结合</b>的，<code>(1 &lt;= a &lt;= 2)</code> 等价于 <code>((1 &lt;= a) &lt;= 2)</code>。当 <code>a = 0</code> 时，<code>1 &lt;= 0</code> 为 <code>false</code>（即数值 <code>0</code>），接着计算 <code>0 &lt;= 2</code>，结果为 <b><code>true</code></b>！数学区间必须写成 <code>1 &lt;= a &amp;&amp; a &lt;= 2</code>。",
+      "tags": [
+        "CPP01-08",
+        "运算符结合性",
+        "2020-21新增",
+        "判断坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_067",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "03",
+      "front": "<b>[判断辨析 | 2021-22 Q1-03 经典新坑]</b><br>C++ 程序中，常量成员函数（<code>void f() const</code>）能否修改类的<b>静态数据成员</b>的值？",
+      "back": "<b>可以修改！</b>（原题“不能改变静态数据成员的值” → <b>×</b>）<br>原因：<code>const</code> 成员函数修饰的是 <code>this</code> 指针（<code>const T* const this</code>），只限制不能修改当前对象的<b>非静态数据成员</b>；而静态数据成员属于整个类而非某个具体对象，不受 <code>this</code> 指针约束！",
+      "tags": [
+        "CPP09",
+        "CPP11",
+        "const成员函数",
+        "静态成员",
+        "2021-22新增",
+        "判断坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 288,
+        "printed_page": 288,
+        "label": "李青 P.288 · 第11章  静态成员及友元"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP11A_静态成员_静态数据成员与静态成员函数.pdf",
+        "page": 1,
+        "label": "CPP11A · P.1"
+      }
+    },
+    {
+      "id": "fc_068",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "01",
+      "front": "<b>[判断辨析 | 2020-21 Q1-02]</b><br>已知函数原型 <code>void f(int &amp;a);</code>，函数调用表达式 <code>f(5)</code> 是否合法？",
+      "back": "<b>不合法（编译错误）！</b>（原题“调用错误” → <b>√</b>）<br>原因：非 <code>const</code> 引用形参 <code>int &amp;a</code> 只能绑定左值变量，不能绑定字面常量 <code>5</code> 或临时表达式；只有 <code>const int &amp;a</code> 才允许接收 <code>5</code>。",
+      "tags": [
+        "CPP01-08",
+        "引用传参",
+        "2020-21新增",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 241,
+        "printed_page": 241,
+        "label": "李青 P.241 · 成员的访问控制"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP09_类与对象_封装访问控制与this指针.pdf",
+        "page": 29,
+        "label": "CPP09 · P.29"
+      }
+    },
+    {
+      "id": "fc_069",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "02",
+      "front": "<b>[判断辨析 | 2018-19 &amp; 2020-21]</b><br>使用默认构造函数创建对象时，对象的所有数据成员的值是否都是“随机不可预知”的？",
+      "back": "<b>×（并非全部不可预知！）</b><br>原因：内置基本类型（<code>int</code>/<code>double</code>/指针）在默认构造中未初始化确实随机；但如果类中有<b>类类型数据成员（如 <code>string</code> 等组合对象）</b>，编译器会自动调用该成员类的默认构造函数对其进行初始化，其值是确定可预知的！",
+      "tags": [
+        "CPP10",
+        "默认构造",
+        "初始化列表",
+        "2020-21新增",
+        "判断"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 258,
+        "printed_page": 258,
+        "label": "李青 P.258 · 第10章  构造函数及赋值运算"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP10B_C_构造与赋值_深浅拷贝与赋值重载.pdf",
+        "page": 8,
+        "label": "CPP10B · P.8"
+      }
+    },
+    {
+      "id": "fc_070",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[概念坑 | 2020-21 Q4-02 Shape/Triangle]</b><br>派生类 <code>Triangle(const Point *p)</code> 继承了基类成员 <code>protected: Point *p;</code>，在构造函数体直接写 <code>p[0]</code> 会有什么隐蔽 Bug？",
+      "back": "<b>参数名遮蔽（Name Shadowing）！</b><br>如果形参名也叫 <code>p</code>，在函数体内 <code>p[0]</code> 访问的是<b>形参指针 <code>p</code></b> 而不是基类拷贝构造好的 <code>this-&gt;p[0]</code>（若传入实参 <code>p == NULL</code> 直接崩）！<br><b>避坑：</b>形参改名为 <code>pts</code>，或显式写 <code>this-&gt;p[0]</code>。",
+      "tags": [
+        "CPP13",
+        "继承",
+        "参数遮蔽",
+        "2020-21新增",
+        "大题坑"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_071",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[简答坑 | 2012-13 &amp; 2020-21 Q3-03]</b><br>如果拷贝构造函数里写了 <code>*this = link;</code>，为什么初始化列表必须先写 <code>: head(NULL)</code>？省略会怎样？",
+      "back": "<b>省略会导致程序释放野指针崩溃！</b><br>新建局部对象的 <code>head</code> 初始是随机垃圾值（非 <code>NULL</code>）。进入 <code>operator=</code> 调用 <code>FreeLink()</code> 时，<code>while(head != NULL)</code> 成立并在 <code>delete p;</code> 处释放非法地址崩溃！",
+      "tags": [
+        "CPP10",
+        "拷贝构造",
+        "野指针",
+        "2020-21新增",
+        "简答"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_072",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "04",
+      "front": "<b>[简答坑 | 2019-20 &amp; 2020-21 Q3-06]</b><br>在 <code>Link</code> 链表中，如果 <code>link1</code> 是普通变对象，<code>operator&lt;&lt;(ostream &amp;out, const Link &amp;link)</code> 内部调用 <code>link.ShowLink(out)</code>，为什么 <code>ShowLink</code> 不加 <code>const</code> 连 <code>link1</code> 也会编译报错？",
+      "back": "因为 <code>operator&lt;&lt;</code> 的第二个形参类型是 <b><code>const Link &amp;link</code>（常引用）</b>！无论实参 <code>link1</code> 本身是不是常量，传入 <code>operator&lt;&lt;</code> 后在函数体内都按<b>常对象</b>对待，因此只能调用 <code>const</code> 成员函数！",
+      "tags": [
+        "CPP09",
+        "常引用",
+        "const成员函数",
+        "2020-21新增",
+        "简答"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 259,
+        "printed_page": 259,
+        "label": "李青 P.259 · 转换构造函数"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP12C_运算符重载_类型转换与流运算符重载.pdf",
+        "page": 8,
+        "label": "CPP12C · P.8"
+      }
+    },
+    {
+      "id": "fc_073",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "05",
+      "front": "<b>[简答坑 | 2021-22 Q3-01..04 Currency]</b><br>对比 <code>void Print(ostream&amp;) const</code>（无 <code>virtual</code>）与 <code>virtual void Output(ostream&amp;) const = 0</code> 在基类引用 <code>const Currency &amp;c</code> 下的调用结果！",
+      "back": "• <code>c.Print(cout)</code>：非虚函数触发<b>静态联编</b>，始终只调用基类 <code>Currency::Print</code>（输出折合人民币数值）；<br>• <code>c.Output(out)</code>：纯虚函数触发<b>动态联编</b>，运行时根据实际派生类对象调用各自 <code>Output</code>（输出 <code>¥</code>/<code>$</code>/<code>€</code>/<code>Y</code> 原始面额）。",
+      "tags": [
+        "CPP13",
+        "虚函数",
+        "动态联编",
+        "静态联编",
+        "2021-22新增"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_074",
+      "deck": "concepts",
+      "deck_label": "高频判断题与概念坑",
+      "stage": "00",
+      "front": "<b>[算法概念 | 2021-22 Q4-03/04]</b><br>链表排序函数每次从剩余链表中挑出<b>最大值</b>结点，用<b>头插法</b>插到结果链表首部，这属于哪种排序？最终结果是升序还是降序？",
+      "back": "1. 属于<b>选择排序法（Selection Sort）</b>（每轮遍历剩余链表找最值）；<br>2. 最终结果是<b>升序</b>（从小到大）：因为每次挑出的“最大值”最先被头插到表头，后续更小的值不断头插到它前面，最大值被挤到了链表末尾！",
+      "tags": [
+        "CPP01-08",
+        "链表排序",
+        "选择排序",
+        "2021-22新增"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 130,
+        "printed_page": 130,
+        "label": "李青 P.130 · 传递指针变量——引用传递"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
+        "page": 19,
+        "label": "CPP05B · P.19"
+      }
+    },
+    {
+      "id": "fc_075",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背头与模板 | 连续4年填空]</b><br>写出标准 C++ 程序开头与通用两数交换函数模板 <code>Swap</code>（支持任意类型引用的交换）",
+      "back": "<pre><code>#include &lt;iostream&gt;\nusing namespace std;\n\ntemplate &lt;typename T&gt;\nvoid Swap(T&amp; a, T&amp; b) {\n    T temp = a;\n    a = b;\n    b = temp;\n}</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "Swap",
+        "填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_076",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背填空 | 连续4年]</b><br>写出交换两个 <b>C 风格字符串内容</b>（指针指向不变、内容互换）与交换两个 <b><code>char*</code> 指针变量本身指向</b>的函数签名与核心体！",
+      "back": "<pre><code>// 1. 交换字符串内容（指针本身指向不变 -&gt; char * const）\nvoid SwapContent(char* const str1, char* const str2) {\n    int n = strlen(str1) &gt; strlen(str2) ? strlen(str1) : strlen(str2);\n    char* temp = new char[n + 1];\n    strcpy(temp, str1);\n    strcpy(str1, str2);\n    strcpy(str2, temp);\n    delete[] temp;\n}\n\n// 2. 交换两个指针变量的指向（指针的引用 char*&amp;）\nvoid SwapPtr(char*&amp; p1, char*&amp; p2) {\n    char* temp = p1;\n    p1 = p2;\n    p2 = temp;\n}</code></pre>",
+      "tags": [
+        "CPP01-08",
+        "C字符串",
+        "指针引用",
+        "填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_077",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背填空]</b><br>使用二级指针 <code>char**</code> 交换两个 <code>char*</code> 指针的指向，函数如何写？调用时传什么？",
+      "back": "<pre><code>void SwapPtr2(char** p1, char** p2) {\n    char* temp = *p1;\n    *p1 = *p2;\n    *p2 = temp;\n}\n// 调用：SwapPtr2(&amp;a, &amp;b);</code></pre>",
+      "tags": [
+        "CPP01-08",
+        "二级指针",
+        "填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_078",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背类模板 | 深拷贝三件套]</b><br>写出 <code>MyString</code> 类的 <b>构造函数</b>（处理 <code>NULL</code> 和 <code>+1</code>）、<b>深拷贝构造函数</b> 和 <b>析构函数</b>！",
+      "back": "<pre><code>class MyString {\n    char* str;\npublic:\n    MyString(const char* s = &quot;&quot;) {\n        if (!s) s = &quot;&quot;;\n        str = new char[strlen(s) + 1];\n        strcpy(str, s);\n    }\n    MyString(const MyString&amp; other) {\n        str = new char[strlen(other.str) + 1];\n        strcpy(str, other.str);\n    }\n    ~MyString() {\n        delete[] str;\n        str = NULL;\n    }\n};</code></pre>",
+      "tags": [
+        "CPP10",
+        "MyString",
+        "深拷贝",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_079",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背四步法 | 考场必考]</b><br>写出深赋值运算符 <code>operator=</code> 的<b>标准四步法</b>模板（以 <code>MyString</code> 为例）！",
+      "back": "<pre><code>MyString&amp; MyString::operator=(const MyString&amp; rhs) {\n    if (this == &amp;rhs) return *this;   // 1. 判自赋值，防自毁\n    delete[] str;                     // 2. 释放旧资源\n    str = new char[strlen(rhs.str) + 1]; // 3. 申请新空间并深拷贝\n    strcpy(str, rhs.str);\n    return *this;                     // 4. 返回 *this 支持链式赋值\n}</code></pre>",
+      "tags": [
+        "CPP10",
+        "CPP12",
+        "深赋值四步法",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_080",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背代码模板]</b><br>写出动态数组类模板 <code>Vector&lt;T&gt;</code> 的类声明框架及 <b>深拷贝构造函数</b>、<b>深赋值 <code>operator=</code></b>（类外定义格式）！",
+      "back": "<pre><code>template &lt;typename T&gt;\nclass Vector {\nprivate:\n    int size;\n    T* data;\npublic:\n    Vector(int n = 0, const T* a = NULL);\n    Vector(const Vector&lt;T&gt;&amp; v);\n    ~Vector() { delete[] data; data = NULL; }\n    Vector&lt;T&gt;&amp; operator=(const Vector&lt;T&gt;&amp; rhs);\n};\n\ntemplate &lt;typename T&gt;\nVector&lt;T&gt;&amp; Vector&lt;T&gt;::operator=(const Vector&lt;T&gt;&amp; rhs) {\n    if (this == &amp;rhs) return *this;\n    delete[] data;\n    size = rhs.size;\n    data = (size &gt; 0) ? new T[size] : NULL;\n    for (int i = 0; i &lt; size; ++i) data[i] = rhs.data[i];\n    return *this;\n}</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "Vector",
+        "深赋值",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_081",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 前置++ vs 后置++]</b><br>写出成员函数形式的<b>前置 <code>++</code></b> 与<b>后置 <code>++</code></b> 重载标准代码（以 <code>Complex</code> 实部自增为例）！",
+      "back": "<pre><code>// 前置 ++c：修改自身，返回引用（可作左值）\nComplex&amp; Complex::operator++() {\n    ++re;\n    return *this;\n}\n\n// 后置 c++：加哑元 int，先存旧值，修改自身，返回旧值（不可作左值）\nComplex Complex::operator++(int) {\n    Complex temp(*this);\n    ++re;\n    return temp;\n}</code></pre>",
+      "tags": [
+        "CPP12",
+        "前后置自增",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_082",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 友元前++与后++]</b><br>如果把前置 <code>++</code> 和后置 <code>++</code> 写成<b>友元函数</b>（如 <code>RMB</code> 题目），函数签名和参数怎么写？",
+      "back": "<pre><code>// 前置 ++r：1个非const引用形参，返回引用\nfriend RMB&amp; operator++(RMB&amp; r);\n\n// 后置 r++：2个形参（非const引用 + 哑元int），返回值\nfriend RMB operator++(RMB&amp; r, int);</code></pre>",
+      "tags": [
+        "CPP12",
+        "友元自增",
+        "签名必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_083",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 流插入<<与流抽取>>]</b><br>写出标准流输出 <code>&lt;&lt;</code> 与流输入 <code>&gt;&gt;</code> 友元运算符重载（以 <code>Complex</code> 为例）！",
+      "back": "<pre><code>friend ostream&amp; operator&lt;&lt;(ostream&amp; os, const Complex&amp; c) {\n    os &lt;&lt; &#x27;(&#x27; &lt;&lt; c.re &lt;&lt; &quot;, &quot; &lt;&lt; c.im &lt;&lt; &#x27;)&#x27;;\n    return os;\n}\n\nfriend istream&amp; operator&gt;&gt;(istream&amp; is, Complex&amp; c) {\n    is &gt;&gt; c.re &gt;&gt; c.im;\n    return is;\n}</code></pre>",
+      "tags": [
+        "CPP12",
+        "CPP14",
+        "流运算符",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_084",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背陷阱模板 | 模板类友元<<]</b><br>在类模板（如 <code>template &lt;typename T&gt; class Vector</code>）内部直接定义友元 <code>operator&lt;&lt;</code> 最不容易编译出错的写法是什么？",
+      "back": "<pre><code>// 最稳妥考场写法：直接在类模板内部实现友元函数体！\ntemplate &lt;typename T&gt;\nclass Vector {\n    // ...\n    friend ostream&amp; operator&lt;&lt;(ostream&amp; os, const Vector&lt;T&gt;&amp; v) {\n        os &lt;&lt; &#x27;(&#x27;;\n        for (int i = 0; i &lt; v.size; ++i) {\n            if (i &gt; 0) os &lt;&lt; &quot;, &quot;;\n            os &lt;&lt; v.data[i];\n        }\n        return os &lt;&lt; &#x27;)&#x27;;\n    }\n};</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "CPP12",
+        "友元模板",
+        "必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_085",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 下标运算符 []]</b><br>写出同时支持普通对象修改和 <code>const</code> 对象只读访问的双版本下标运算符 <code>operator[]</code>！",
+      "back": "<pre><code>T&amp; operator[](int index) {\n    // 可选越界检查\n    return data[index];\n}\n\nconst T&amp; operator[](int index) const {\n    return data[index];\n}</code></pre>",
+      "tags": [
+        "CPP12",
+        "下标运算符",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_086",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 左值引用返回]</b><br>在 <code>Complex</code> 或 <code>Point</code> 类中，如何设计返回引用作左值的成员函数（如 <code>Real()</code>）以支持 <code>c.Real() = 5;</code>？",
+      "back": "<pre><code>// 非 const 版本：返回引用，可用作左值修改私有成员\ndouble&amp; Real() { return re; }\n// const 重载版本：供 const 对象只读访问\ndouble Real() const { return re; }</code></pre>",
+      "tags": [
+        "CPP09",
+        "CPP12",
+        "左值引用",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_087",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | Complex 算术与复合赋值]</b><br>写出 <code>Complex</code> 的友元 <code>operator+</code>、<code>operator*</code> 以及防别名陷阱的成员 <code>operator*=</code>！",
+      "back": "<pre><code>friend Complex operator+(const Complex&amp; a, const Complex&amp; b) {\n    return Complex(a.re + b.re, a.im + b.im);\n}\nfriend Complex operator*(const Complex&amp; a, const Complex&amp; b) {\n    return Complex(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);\n}\nComplex&amp; operator*=(const Complex&amp; c) {\n    double old_re = re; // 先保存，防止 c *= c 自乘算错！\n    re = old_re * c.re - im * c.im;\n    im = old_re * c.im + im * c.re;\n    return *this;\n}</code></pre>",
+      "tags": [
+        "CPP12",
+        "Complex",
+        "别名安全",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_088",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "05",
+      "front": "<b>[必背模板 | 抽象基类与多态]</b><br>写出包含<b>纯虚函数</b>和<b>虚析构函数</b>的抽象基类 <code>Shape</code> 及其派生类 <code>Circle</code>（含 <code>override</code>）的标准骨架！",
+      "back": "<pre><code>class Shape {\npublic:\n    virtual double area() const = 0; // 纯虚函数 -&gt; 抽象类\n    virtual ~Shape() {}              // 虚析构函数，防内存泄漏\n};\n\nclass Circle : public Shape {\nprivate:\n    double r;\npublic:\n    Circle(double radius = 0) : r(radius) {}\n    double area() const override { return 3.14159 * r * r; }\n};</code></pre>",
+      "tags": [
+        "CPP13",
+        "抽象类",
+        "虚析构",
+        "多态",
+        "必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_089",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "05",
+      "front": "<b>[必背模板 | 派生类构造初始化列表]</b><br>派生类 <code>Derived</code> 继承自无默认构造的基类 <code>Base(int a)</code> 且有内嵌对象 <code>Member m</code>，写出 <code>Derived</code> 的构造函数骨架！",
+      "back": "<pre><code>class Derived : public Base {\nprivate:\n    Member m;\n    int z;\npublic:\n    Derived(int a, int b, int c) : Base(a), m(b), z(c) {\n        // 构造顺序固定：先 Base(a)，再 m(b)，最后执行本函数体\n    }\n};</code></pre>",
+      "tags": [
+        "CPP13",
+        "CPP10",
+        "派生类构造",
+        "初始化列表",
+        "必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_090",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 静态成员声明与类外初始化]</b><br>写出带有静态对象计数器 <code>NumObjs</code> 和静态展示函数 <code>GetCount()</code> 的类标准写法！",
+      "back": "<pre><code>class Counter {\nprivate:\n    static int NumObjs; // 类内仅声明，不能直接 = 0（除非 const/constexpr 整型）\npublic:\n    Counter() { ++NumObjs; }\n    Counter(const Counter&amp;) { ++NumObjs; } // 别忘拷贝构造也要计数！\n    ~Counter() { --NumObjs; }\n    static int GetCount() { return NumObjs; } // 静态函数无 this\n};\nint Counter::NumObjs = 0; // 必须在类外定义并初始化，且不写 static</code></pre>",
+      "tags": [
+        "CPP11",
+        "静态成员",
+        "必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_091",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 单向链表结点与释放]</b><br>已知链表结点 <code>struct Node { int x; Node* next; };</code>，写出<b>头插法</b> <code>InsertHead</code> 与<b>释放全部堆结点</b> <code>FreeList</code>（注意头指针引用 <code>Node*&amp;</code>）！",
+      "back": "<pre><code>void InsertHead(Node*&amp; head, int val) {\n    Node* p = new Node;\n    p-&gt;x = val;\n    p-&gt;next = head;\n    head = p;\n}\n\nvoid FreeList(Node*&amp; head) {\n    Node* p;\n    while (head != NULL) {\n        p = head;\n        head = head-&gt;next;\n        delete p;\n    }\n}</code></pre>",
+      "tags": [
+        "CPP01-08",
+        "链表",
+        "头插",
+        "释放",
+        "填空大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_092",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 单向链表类模板]</b><br>写出 <code>LinkList&lt;T&gt;</code> 类模板在<b>类体外</b>定义析构/清空函数 <code>FreeList()</code> 和插入函数 <code>Append()</code> 的模板语法！",
+      "back": "<pre><code>template &lt;typename T&gt;\nvoid LinkList&lt;T&gt;::FreeList() {\n    Node&lt;T&gt;* p;\n    while (head != NULL) {\n        p = head;\n        head = head-&gt;next;\n        delete p;\n    }\n    cur = NULL;\n    num = 0;\n}</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "链表",
+        "类外定义",
+        "2019-20大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_093",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 类型转换构造与类型转换运算符]</b><br>如何让自定义类 <code>RMB</code> 支持隐式从 <code>double</code> 构造，并能隐式/显式转换为 <code>double</code>？",
+      "back": "<pre><code>class RMB {\npublic:\n    // 1. 转换构造函数（单参且不加 explicit）: double -&gt; RMB\n    RMB(double money = 0) { /* ... */ }\n\n    // 2. 类型转换运算符（无返回类型、无参数）: RMB -&gt; double\n    operator double() const {\n        return yuan + jiao * 0.1 + fen * 0.01;\n    }\n};</code></pre>",
+      "tags": [
+        "CPP12",
+        "类型转换",
+        "读程序必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_094",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 函数模板重载解决 C 字符串]</b><br>写出求最大值的函数模板 <code>MyMax</code>，并重载处理 <code>const char*</code> 字符串字典序比较！",
+      "back": "<pre><code>template &lt;typename T&gt;\nT MyMax(T x, T y) {\n    return (x &gt; y) ? x : y;\n}\n\nconst char* MyMax(const char* x, const char* y) {\n    return (strcmp(x, y) &gt; 0) ? x : y;\n}</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "函数重载",
+        "C字符串",
+        "填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_095",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 组合与动态扩容（2016-17 TXL / 2017-18 Student 套路）]</b><br>当向对象内部的动态数组成员 <code>T* items</code> 追加一个元素时，标准的“扩容 +1 并搬移” 4 步写法是什么？",
+      "back": "<pre><code>void AddItem(const T&amp; item) {\n    T* temp = new T[count + 1];          // 1. 申请新大空间\n    for (int i = 0; i &lt; count; ++i)      // 2. 搬移旧元素\n        temp[i] = items[i];\n    temp[count] = item;                  // 3. 写入新元素\n    delete[] items;                      // 4. 释放旧空间并更新指针与计数\n    items = temp;\n    ++count;\n}</code></pre>",
+      "tags": [
+        "CPP10",
+        "动态扩容",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_096",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 动态栈类模板 Push &amp; Pop]</b><br>参照 2018-2019 大题 <code>Stack&lt;T&gt;</code>，写出栈满检查、入栈 <code>Push</code> 与出栈 <code>Pop</code> 核心代码！",
+      "back": "<pre><code>bool IsEmpty() const { return top == -1; }\nbool IsFull()  const { return top == max - 1; }\n\nvoid Push(const T&amp; elem) {\n    if (IsFull()) { cout &lt;&lt; &quot;栈已满！\\n&quot;; return; }\n    x[++top] = elem; // 注意是先 ++top 再赋值\n}\n\nvoid Pop(T&amp; elem) {\n    if (IsEmpty()) { cout &lt;&lt; &quot;栈已空！\\n&quot;; return; }\n    elem = x[top--]; // 注意是先取值再 top--\n}</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "Stack",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_097",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 关系运算符复用]</b><br>一旦实现了 <code>operator==</code> 和 <code>operator&lt;</code>，如何用最少代码写出 <code>!=</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>？",
+      "back": "<pre><code>bool operator!=(const T&amp; rhs) const { return !(*this == rhs); }\nbool operator&gt;(const T&amp; rhs)  const { return rhs &lt; *this; }\nbool operator&lt;=(const T&amp; rhs) const { return !(rhs &lt; *this); }\nbool operator&gt;=(const T&amp; rhs) const { return !(*this &lt; rhs); }</code></pre>",
+      "tags": [
+        "CPP12",
+        "关系运算符",
+        "代码技巧"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_098",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 提前声明与友元类]</b><br>类 <code>Node</code> 要将尚未定义的类 <code>LinkList</code> 声明为友元类，前向声明与友元声明怎么写？",
+      "back": "<pre><code>class LinkList; // 1. 提前（前向）声明\n\nclass Node {\n    friend class LinkList; // 2. 声明友元类\nprivate:\n    int data;\n    Node* next;\n};</code></pre>",
+      "tags": [
+        "CPP11",
+        "友元类",
+        "前向声明",
+        "填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_099",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 两个字符串经典操作（防越界）]</b><br>手写 C 风格字符串拷贝 <code>my_strcpy</code> 与连接 <code>my_strcat</code> 的核心循环写法？",
+      "back": "<pre><code>char* my_strcpy(char* dest, const char* src) {\n    char* ret = dest;\n    while ((*dest++ = *src++) != &#x27;\\0&#x27;);\n    return ret;\n}\n\nchar* my_strcat(char* dest, const char* src) {\n    char* ret = dest;\n    while (*dest != &#x27;\\0&#x27;) ++dest;\n    while ((*dest++ = *src++) != &#x27;\\0&#x27;);\n    return ret;\n}</code></pre>",
+      "tags": [
+        "CPP01-08",
+        "C字符串",
+        "编程必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_100",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "05",
+      "front": "<b>[必背模板 | 基类指针数组多态调度]</b><br>如何定义一个基类指针数组，统一管理不同派生类对象并在循环中调用虚函数及安全释放？",
+      "back": "<pre><code>Shape* arr[3];\narr[0] = new Circle(2.0);\narr[1] = new Rectangle(3.0, 4.0);\narr[2] = new Circle(5.0);\n\nfor (int i = 0; i &lt; 3; ++i) {\n    cout &lt;&lt; arr[i]-&gt;area() &lt;&lt; endl; // 动态联编！\n    delete arr[i];                  // 需要 Shape::~Shape() 为 virtual！\n}</code></pre>",
+      "tags": [
+        "CPP13",
+        "多态",
+        "指针数组",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_101",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 矩阵类二维数组构造与析构]</b><br>若矩阵用一维数组模拟二维 <code>T* x = new T[row * col]</code>，如何写 <code>operator[](int i)</code> 支持 <code>mat[i][j]</code>？",
+      "back": "<pre><code>T* operator[](int i) {\n    return x + i * col; // 返回第 i 行首地址，第二个 [] 由内置指针下标完成\n}\nconst T* operator[](int i) const {\n    return x + i * col;\n}</code></pre>",
+      "tags": [
+        "CPP12",
+        "矩阵",
+        "下标重载",
+        "填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_102",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 进制转换递归/迭代（2018-19 &amp; 2019-20）]</b><br>将非负整数 <code>n</code> 转为 <code>base</code>（2~36）进制字符的核心取余与字符映射公式是什么？",
+      "back": "<pre><code>int r = n % base;\nchar ch = (r &lt; 10) ? (&#x27;0&#x27; + r) : (&#x27;A&#x27; + r - 10);\n// 若用循环逆序放入数组后需首尾反转；若用栈则依次 Push 后全部 Pop 输出！</code></pre>",
+      "tags": [
+        "CPP01-08",
+        "进制转换",
+        "读程序必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_103",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 类模板全特化语法]</b><br>针对 <code>template &lt;typename T&gt; class Box</code>，写出对 <code>char</code> 类型的全特化类定义头！",
+      "back": "<pre><code>template &lt;&gt;\nclass Box&lt;char&gt; {\n    // 针对 char 类型的定制实现\n};</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "模板特化",
+        "读程序必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_104",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 文件读写与字符串流]</b><br>写出 C++ 使用 <code>ifstream</code> / <code>ofstream</code> 按行读取文本，以及使用 <code>istringstream</code> 按空格拆分字符串的标准代码！",
+      "back": "<pre><code>#include &lt;fstream&gt;\n#include &lt;sstream&gt;\n// 文件读取\nifstream fin(&quot;data.txt&quot;);\nstring line;\nwhile (getline(fin, line)) { /* ... */ }\nfin.close();\n\n// 字符串流解析（如 Vector 流输入）\nistringstream iss(&quot;1 2 3&quot;);\nint val;\nwhile (iss &gt;&gt; val) { /* ... */ }</code></pre>",
+      "tags": [
+        "CPP14-15",
+        "文件IO",
+        "字符串流",
+        "必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_105",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 异常处理 try-catch-throw]</b><br>写出 C++ 异常捕获的基本 <code>try / throw / catch</code> 结构（含捕获所有异常的 <code>catch(...)</code>）！",
+      "back": "<pre><code>try {\n    if (b == 0) throw &quot;Divide by zero!&quot;;\n    cout &lt;&lt; a / b &lt;&lt; endl;\n} catch (const char* msg) {\n    cout &lt;&lt; &quot;Error: &quot; &lt;&lt; msg &lt;&lt; endl;\n} catch (...) {\n    cout &lt;&lt; &quot;Unknown exception!&quot; &lt;&lt; endl;\n}</code></pre>",
+      "tags": [
+        "CPP14-15",
+        "异常处理",
+        "语法"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_106",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 类外定义带默认参数的成员函数]</b><br>在 <code>class Complex</code> 内声明了 <code>Complex(double r = 0, double i = 0);</code>，类外实现怎么写？",
+      "back": "<pre><code>// 类外定义绝不能重复写 = 0！\nComplex::Complex(double r, double i) : re(r), im(i) {\n}</code></pre>",
+      "tags": [
+        "CPP09",
+        "类外定义",
+        "默认参数",
+        "语法"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_107",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 大题保底头文件与类框]</b><br>遇到陌生编程大题不知算法怎么写时，哪 4 个部分写上去必定能拿步骤分？",
+      "back": "<pre><code>#include &lt;iostream&gt;\n#include &lt;cstring&gt;\nusing namespace std;\n\nclass Target {\nprivate:\n    // 1. 写出核心成员变量\npublic:\n    // 2. 写出构造、拷贝构造、析构、operator=、&lt;&lt; 函数头\n    // 3. 写出题目要求的功能函数准确返回类型、名、形参(const与&amp;)\n}; // 4. 千万别漏类末尾分号！</code></pre>",
+      "tags": [
+        "考试策略",
+        "保底抢分",
+        "大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_108",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 2021-22 Q4-01 List::operator=]</b><br>单向链表同时维护头指针 <code>head</code> 和当前结点指针 <code>cur_node</code>，写出完整的深赋值 <code>operator=</code>（同步恢复 <code>cur_node</code>）！",
+      "back": "<pre><code>List&amp; List::operator=(const List&amp; list) {\n    if (this == &amp;list) return *this;\n    FreeList();\n    Node* q = NULL;\n    for (Node* p = list.head; p != NULL; p = p-&gt;next) {\n        Insert(p-&gt;data);\n        if (p == list.cur_node) q = cur_node;\n    }\n    cur_node = q;\n    return *this;\n}</code></pre>",
+      "tags": [
+        "CPP10",
+        "链表深赋值",
+        "2021-22大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_109",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "05",
+      "front": "<b>[必背模板 | 2020-21 Q4-02 Shape/Triangle/Circle]</b><br>抽象基类 <code>Shape</code> 含 <code>Point *p</code>，写出派生类 <code>Circle</code> 与 <code>Triangle</code> 构造及纯虚函数重写骨架（避开形参遮蔽坑）！",
+      "back": "<pre><code>Circle::Circle(const Point&amp; pt, double radius)\n    : Shape(1, &amp;pt), r(radius) {}\n\nTriangle::Triangle(const Point* pts)\n    : Shape(3, pts), flag(false) {\n    double a = p[0].Distance(p[1]);\n    double b = p[0].Distance(p[2]);\n    double c = p[1].Distance(p[2]);\n    flag = (a + b &gt; c &amp;&amp; a + c &gt; b &amp;&amp; b + c &gt; a);\n}</code></pre>",
+      "tags": [
+        "CPP13",
+        "抽象基类",
+        "派生类构造",
+        "2020-21大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 348,
+        "printed_page": 348,
+        "label": "李青 P.348 · 纯虚函数与抽象类"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
+        "page": 14,
+        "label": "CPP13C · P.14"
+      }
+    },
+    {
+      "id": "fc_110",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 2020-21 Q4-01 Link::operator+=]</b><br>在单向链表 <code>Link</code> 中，已知有尾插函数 <code>Append(const Data &amp;x)</code>，写出 <code>operator+=</code>（支持右值为常对象）！",
+      "back": "<pre><code>Link&amp; Link::operator+=(const Link&amp; link) {\n    for (Node* p = link.head; p != NULL; p = p-&gt;next)\n        Append(p-&gt;data);\n    return *this;\n}</code></pre>",
+      "tags": [
+        "CPP12",
+        "链表",
+        "复合赋值",
+        "2020-21大题必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    },
+    {
+      "id": "fc_111",
+      "deck": "templates",
+      "deck_label": "必背语法与代码模板",
+      "stage": "06",
+      "front": "<b>[必背模板 | 2021-22 Q2-01 Swap与Show模板]</b><br>写出 <code>2021-2022</code> 填空真题：<code>Swap</code> 函数模板 + <code>void Swap(char* a, char* b)</code> 重载（<code>strlen(a)+1</code> 纠偏）+ <code>Show</code> 常引用函数模板！",
+      "back": "<pre><code>template &lt;typename T&gt; void Swap(T&amp; a, T&amp; b) {\n    T temp = a; a = b; b = temp;\n}\nvoid Swap(char* a, char* b) {\n    char* p = new char[strlen(a) + 1]; // 必须 strlen(a)+1\n    strcpy(p, a); strcpy(a, b); strcpy(b, p);\n    delete [] p;\n}\ntemplate &lt;typename T&gt; void Show(const T&amp; a, const T&amp; b) {\n    cout &lt;&lt; a &lt;&lt; &quot;, &quot; &lt;&lt; b &lt;&lt; endl;\n}</code></pre>",
+      "tags": [
+        "CPP_模板",
+        "Swap",
+        "C字符串",
+        "2021-22填空必背"
+      ],
+      "ref": {
+        "kind": "textbook",
+        "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+        "page": 175,
+        "printed_page": 175,
+        "label": "李青 P.175 · 函数模板"
+      },
+      "slide_ref": {
+        "kind": "slide",
+        "file": "pdfs/slides/CPP06C_函数_函数模板与经典排序.pdf",
+        "page": 3,
+        "label": "CPP06C · P.3"
+      }
+    }
+  ]
+}

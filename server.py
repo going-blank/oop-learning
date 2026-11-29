@@ -1,0 +1,764 @@
+#!/usr/bin/env python3
+"""Zero-dependency HTTP server & multi-device progress sync for ObjectOrient."""
+
+from __future__ import annotations
+
+import argparse
+import email.utils
+import http.server
+import json
+import os
+import platform
+import posixpath
+import re
+import socket
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+from pathlib import Path
+from typing import Any
+
+ROOT_DIR = Path(__file__).resolve().parent
+SYNC_DEVICES_DIR = ROOT_DIR / "sync" / "devices"
+DEFAULT_PORT = 8765
+DEFAULT_HOST = "127.0.0.1"
+MAX_POST_BYTES = 16 * 1024 * 1024
+COPY_CHUNK_SIZE = 256 * 1024
+LARGE_FULL_RESPONSE_BYTES = 2 * 1024 * 1024
+REQUEST_TIMEOUT_SECONDS = 15
+SILENT_NET_ERRORS = (
+    BrokenPipeError,
+    ConnectionResetError,
+    TimeoutError,
+    socket.timeout,
+    OSError,
+)
+
+MIME_TYPES: dict[str, str] = {
+    ".html": "text/html; charset=utf-8",
+    ".htm": "text/html; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".wasm": "application/wasm",
+    ".bcmap": "application/octet-stream",
+    ".pdf": "application/pdf",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".txt": "text/plain; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
+    ".csv": "text/csv; charset=utf-8",
+}
+
+PROGRESS_BUCKETS = ("questions", "flashcards", "lessons", "checklist", "notes")
+WRITE_LOCK = threading.Lock()
+
+
+def sanitize_device_id(raw: Any) -> str:
+    """Keep only [A-Za-z0-9_-] for device identifiers."""
+    if raw is None:
+        return ""
+    return re.sub(r"[^A-Za-z0-9_-]", "", str(raw).strip())[:64]
+
+
+def detect_default_device() -> str:
+    """Infer default device ID from env, Termux getprop, or platform.system()."""
+    env_dev = sanitize_device_id(os.environ.get("OO_DEVICE_ID"))
+    if env_dev:
+        return env_dev
+
+    system = platform.system().lower()
+    if system == "windows":
+        return "pc"
+
+    # Termux / Android detection
+    is_android = (
+        "ANDROID_ROOT" in os.environ
+        or "com.termux" in os.environ.get("PREFIX", "")
+        or Path("/system/bin/getprop").exists()
+    )
+    if is_android:
+        try:
+            model = subprocess.check_output(
+                ["getprop", "ro.product.model"],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=1.5,
+            ).strip()
+            lowered = model.lower()
+            if any(k in lowered for k in ("pad", "tablet", "2409", "2410", "2401")):
+                return "pad7"
+            if model:
+                return "phone17"
+        except Exception:
+            pass
+        return "pad7"
+
+    if system == "darwin":
+        return "mac"
+
+    node = sanitize_device_id(platform.node())
+    return node or "pc"
+
+
+def to_ms_timestamp(value: Any, fallback: int = 0) -> int:
+    """Normalize numeric or ISO timestamp to integer milliseconds."""
+    if isinstance(value, bool):
+        return fallback
+    if isinstance(value, (int, float)):
+        ts = int(value)
+        if 0 < ts < 10_000_000_000:
+            ts *= 1000
+        return ts if ts >= 0 else fallback
+    if isinstance(value, str) and value.strip():
+        text = value.strip()
+        if text.isdigit():
+            return to_ms_timestamp(int(text), fallback)
+        try:
+            from datetime import datetime
+
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            return int(dt.timestamp() * 1000)
+        except Exception:
+            return fallback
+    return fallback
+
+
+def ensure_sync_dir() -> None:
+    SYNC_DEVICES_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def list_and_load_devices() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Read all valid sync/devices/*.json files safely."""
+    ensure_sync_dir()
+    loaded: list[dict[str, Any]] = []
+    summaries: list[dict[str, Any]] = []
+
+    for path in sorted(SYNC_DEVICES_DIR.glob("*.json")):
+        if path.name.startswith("."):
+            continue
+        safe_id = sanitize_device_id(path.stem)
+        if not safe_id or safe_id != path.stem:
+            continue
+        try:
+            stat = path.stat()
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                continue
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+
+        file_mtime_ms = int(stat.st_mtime * 1000)
+        state = raw.get("state") if isinstance(raw.get("state"), dict) else raw
+        doc_ts = to_ms_timestamp(
+            raw.get("updatedAt"),
+            to_ms_timestamp(state.get("updatedAt") if isinstance(state, dict) else 0, file_mtime_ms),
+        )
+        device_id = sanitize_device_id(raw.get("deviceId")) or safe_id
+        loaded.append(
+            {
+                "id": device_id,
+                "updatedAt": doc_ts,
+                "state": state if isinstance(state, dict) else {},
+            }
+        )
+        summaries.append({"id": device_id, "updatedAt": doc_ts})
+
+    summaries.sort(key=lambda item: (-item["updatedAt"], item["id"]))
+    loaded.sort(key=lambda item: (item["updatedAt"], item["id"]))
+    return loaded, summaries
+
+
+def merge_device_states(loaded: list[dict[str, Any]]) -> dict[str, Any]:
+    """Merge per-item entries across all devices by latest updatedAt (ms)."""
+    merged: dict[str, Any] = {bucket: {} for bucket in PROGRESS_BUCKETS}
+    bucket_ts: dict[str, dict[str, tuple[int, int]]] = {bucket: {} for bucket in PROGRESS_BUCKETS}
+    extra_ts: dict[str, int] = {}
+    max_updated_at = 0
+
+    for dev in loaded:
+        dev_ts = int(dev.get("updatedAt", 0))
+        if dev_ts > max_updated_at:
+            max_updated_at = dev_ts
+        state = dev.get("state")
+        if not isinstance(state, dict):
+            continue
+
+        state_ts = to_ms_timestamp(state.get("updatedAt"), dev_ts)
+        if state_ts > max_updated_at:
+            max_updated_at = state_ts
+
+        for bucket in PROGRESS_BUCKETS:
+            entries = state.get(bucket)
+            if not isinstance(entries, dict):
+                continue
+            target_bucket = merged[bucket]
+            target_ts = bucket_ts[bucket]
+            for key, val in entries.items():
+                key_str = str(key)
+                if isinstance(val, dict):
+                    item_ts = to_ms_timestamp(val.get("updatedAt"), state_ts)
+                else:
+                    item_ts = state_ts
+                candidate_rank = (item_ts, dev_ts)
+                prev_rank = target_ts.get(key_str)
+                if prev_rank is None or candidate_rank >= prev_rank:
+                    target_bucket[key_str] = val
+                    target_ts[key_str] = candidate_rank
+
+        # Preserve any extra top-level state keys cleanly (e.g., settings/prefs)
+        for key, val in state.items():
+            if key in PROGRESS_BUCKETS or key == "updatedAt":
+                continue
+            if isinstance(val, dict):
+                existing = merged.get(key)
+                if not isinstance(existing, dict):
+                    merged[key] = {}
+                    extra_ts[key] = state_ts
+                if state_ts >= extra_ts.get(key, -1):
+                    # Merge dict entries if they carry updatedAt, else update latest
+                    for sub_k, sub_v in val.items():
+                        sub_key = str(sub_k)
+                        cur_sub = merged[key].get(sub_key)
+                        sub_ts = to_ms_timestamp(
+                            sub_v.get("updatedAt") if isinstance(sub_v, dict) else None,
+                            state_ts,
+                        )
+                        cur_ts = to_ms_timestamp(
+                            cur_sub.get("updatedAt") if isinstance(cur_sub, dict) else None,
+                            extra_ts.get(key, 0),
+                        )
+                        if sub_key not in merged[key] or sub_ts >= cur_ts:
+                            merged[key][sub_key] = sub_v
+                    extra_ts[key] = state_ts
+            else:
+                if key not in merged or state_ts >= extra_ts.get(key, -1):
+                    merged[key] = val
+                    extra_ts[key] = state_ts
+
+    merged["updatedAt"] = max_updated_at
+    return merged
+
+
+def atomic_write_json(target_path: Path, payload: dict[str, Any]) -> None:
+    """Atomically write JSON via temp file + fsync + os.replace."""
+    ensure_sync_dir()
+    tmp_name = f".{target_path.stem}.{os.getpid()}.{threading.get_ident()}.tmp"
+    tmp_path = target_path.parent / tmp_name
+    data = json.dumps(payload, ensure_ascii=False, indent=2)
+    try:
+        with open(tmp_path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(data)
+            fh.write("\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, target_path)
+    finally:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
+def parse_range_header(header_value: str, file_size: int) -> tuple[str, list[tuple[int, int]]]:
+    """
+    Parse RFC 7233 Range header.
+    Returns (status, ranges) where status is 'none' | 'ok' | 'invalid' | 'unsatisfiable'.
+    """
+    if not header_value:
+        return "none", []
+    value = header_value.strip()
+    if not value.lower().startswith("bytes="):
+        return "none", []
+    spec_str = value[6:].strip()
+    if not spec_str:
+        return "invalid", []
+
+    specs = [part.strip() for part in spec_str.split(",")]
+    parsed: list[tuple[int, int]] = []
+    has_unsatisfiable = False
+
+    for spec in specs:
+        if "-" not in spec:
+            return "invalid", []
+        start_str, end_str = spec.split("-", 1)
+        start_str = start_str.strip()
+        end_str = end_str.strip()
+
+        if start_str == "" and end_str == "":
+            return "invalid", []
+        if file_size == 0:
+            has_unsatisfiable = True
+            continue
+
+        try:
+            if start_str == "":
+                # Suffix byte-range: bytes=-N
+                suffix_len = int(end_str)
+                if suffix_len <= 0:
+                    has_unsatisfiable = True
+                    continue
+                start = max(0, file_size - suffix_len)
+                end = file_size - 1
+            elif end_str == "":
+                # Open-ended: bytes=N-
+                start = int(start_str)
+                if start < 0:
+                    return "invalid", []
+                if start >= file_size:
+                    has_unsatisfiable = True
+                    continue
+                end = file_size - 1
+            else:
+                start = int(start_str)
+                end = int(end_str)
+                if start < 0 or end < start:
+                    return "invalid", []
+                if start >= file_size:
+                    has_unsatisfiable = True
+                    continue
+                end = min(end, file_size - 1)
+        except ValueError:
+            return "invalid", []
+
+        parsed.append((start, end))
+
+    if not parsed:
+        return ("unsatisfiable" if has_unsatisfiable else "invalid"), []
+    return "ok", parsed
+
+
+class ObjectOrientHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    default_device_id = "pc"
+    disable_nagle_algorithm = True
+    timeout = REQUEST_TIMEOUT_SECONDS
+
+    def setup(self) -> None:
+        super().setup()
+        try:
+            self.connection.settimeout(REQUEST_TIMEOUT_SECONDS)
+        except OSError:
+            pass
+
+    def handle(self) -> None:
+        try:
+            super().handle()
+        except SILENT_NET_ERRORS:
+            self.close_connection = True
+
+    def finish(self) -> None:
+        try:
+            super().finish()
+        except SILENT_NET_ERRORS:
+            pass
+
+    def end_headers(self) -> None:
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header(
+            "Access-Control-Expose-Headers",
+            "Accept-Ranges, Content-Range, Content-Length, ETag",
+        )
+        super().end_headers()
+
+    def log_message(self, format: str, *args: Any) -> None:
+        # Compact single-line server log
+        sys.stderr.write(f"[{self.log_date_time_string()}] {self.address_string()} {format % args}\n")
+
+    def _send_json(self, status: int, payload: dict[str, Any], send_body: bool = True) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if send_body:
+            try:
+                self.wfile.write(body)
+            except SILENT_NET_ERRORS:
+                self.close_connection = True
+
+    def _resolve_static_path(self, url_path: str) -> Path | None:
+        decoded = urllib.parse.unquote(url_path)
+        norm = posixpath.normpath(decoded)
+        if norm in ("/", "."):
+            rel = "index.html"
+        else:
+            rel = norm.lstrip("/")
+        if rel.startswith("..") or "/.." in rel or "\\.." in rel:
+            return None
+        candidate = (ROOT_DIR / rel).resolve()
+        try:
+            candidate.relative_to(ROOT_DIR)
+        except ValueError:
+            return None
+        if candidate.is_dir():
+            candidate = candidate / "index.html"
+        return candidate
+
+    def _cache_control_for(self, url_path: str) -> str:
+        if url_path.startswith("/pdfs/") or url_path.startswith("/assets/pdfjs/"):
+            return "public, max-age=86400"
+        return "no-cache"
+
+    def _mime_for(self, file_path: Path) -> str:
+        return MIME_TYPES.get(file_path.suffix.lower(), "application/octet-stream")
+
+    def _send_disposition_header(self, file_path: Path, is_download: bool) -> None:
+        if is_download:
+            encoded_name = urllib.parse.quote(file_path.name, safe="")
+            self.send_header(
+                "Content-Disposition",
+                f"attachment; filename*=UTF-8''{encoded_name}",
+            )
+        elif file_path.suffix.lower() == ".pdf":
+            self.send_header("Content-Disposition", "inline")
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Allow", "GET, HEAD, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Range, Content-Type, If-Range")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_HEAD(self) -> None:
+        self._handle_get_or_head(send_body=False)
+
+    def do_GET(self) -> None:
+        self._handle_get_or_head(send_body=True)
+
+    def _handle_get_or_head(self, send_body: bool) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if path == "/api/ping":
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "ts": int(time.time() * 1000),
+                    "device": self.default_device_id,
+                },
+                send_body=send_body,
+            )
+            return
+
+        if path == "/api/info":
+            _, devices = list_and_load_devices()
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "mode": "server",
+                    "defaultDeviceId": self.default_device_id,
+                    "devices": devices,
+                },
+                send_body=send_body,
+            )
+            return
+
+        if path == "/api/progress":
+            loaded, devices = list_and_load_devices()
+            merged = merge_device_states(loaded)
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "merged": merged,
+                    "devices": devices,
+                },
+                send_body=send_body,
+            )
+            return
+
+        if path.startswith("/api/"):
+            self._send_json(404, {"ok": False, "error": "Unknown API endpoint"}, send_body=send_body)
+            return
+
+        file_path = self._resolve_static_path(path)
+        if file_path is None or not file_path.is_file():
+            self.send_response(404)
+            msg = b"404 Not Found"
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(msg)))
+            self.end_headers()
+            if send_body:
+                try:
+                    self.wfile.write(msg)
+                except SILENT_NET_ERRORS:
+                    self.close_connection = True
+            return
+
+        try:
+            stat = file_path.stat()
+        except OSError:
+            self.send_error(404, "File not accessible")
+            return
+
+        query_params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+        is_download = "1" in query_params.get("download", [])
+
+        file_size = stat.st_size
+        mime_type = self._mime_for(file_path)
+        cache_control = self._cache_control_for(path)
+        last_modified = email.utils.formatdate(stat.st_mtime, usegmt=True)
+        etag = f'"{int(stat.st_mtime_ns):x}-{file_size:x}"'
+
+        range_header = self.headers.get("Range", "")
+        if_range = self.headers.get("If-Range", "").strip()
+        if if_range and if_range not in (etag, last_modified):
+            range_status, ranges = "none", []
+        else:
+            range_status, ranges = parse_range_header(range_header, file_size)
+
+        if range_status == "unsatisfiable":
+            self.send_response(416)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes */{file_size}")
+            self.send_header("Content-Length", "0")
+            self.send_header("Cache-Control", cache_control)
+            self.end_headers()
+            return
+
+        if range_status == "ok" and len(ranges) == 1:
+            start, end = ranges[0]
+            content_len = end - start + 1
+            self.send_response(206)
+            self.send_header("Content-Type", mime_type)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+            self.send_header("Content-Length", str(content_len))
+            self.send_header("Last-Modified", last_modified)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            self._send_disposition_header(file_path, is_download)
+            self.end_headers()
+            if send_body:
+                self._stream_range(file_path, start, content_len)
+            return
+
+        if range_status == "ok" and len(ranges) > 1:
+            boundary = f"oo_range_{os.getpid()}_{int(time.time() * 1000)}"
+            parts_meta: list[tuple[bytes, int, int]] = []
+            total_len = 0
+            for start, end in ranges:
+                part_header = (
+                    f"--{boundary}\r\n"
+                    f"Content-Type: {mime_type}\r\n"
+                    f"Content-Range: bytes {start}-{end}/{file_size}\r\n"
+                    f"\r\n"
+                ).encode("ascii")
+                part_len = end - start + 1
+                parts_meta.append((part_header, start, part_len))
+                total_len += len(part_header) + part_len + 2  # + \r\n
+            closing = f"--{boundary}--\r\n".encode("ascii")
+            total_len += len(closing)
+
+            self.send_response(206)
+            self.send_header("Content-Type", f"multipart/byteranges; boundary={boundary}")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(total_len))
+            self.send_header("Last-Modified", last_modified)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            self._send_disposition_header(file_path, is_download)
+            self.end_headers()
+            if send_body:
+                try:
+                    with open(file_path, "rb") as fh:
+                        for part_header, start, part_len in parts_meta:
+                            self.wfile.write(part_header)
+                            self._copy_exact(fh, start, part_len)
+                            if self.close_connection:
+                                return
+                            self.wfile.write(b"\r\n")
+                        self.wfile.write(closing)
+                except SILENT_NET_ERRORS:
+                    self.close_connection = True
+            return
+
+        # Full 200 OK response
+        self.send_response(200)
+        self.send_header("Content-Type", mime_type)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(file_size))
+        self.send_header("Last-Modified", last_modified)
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", cache_control)
+        self._send_disposition_header(file_path, is_download)
+        if file_size > LARGE_FULL_RESPONSE_BYTES:
+            self.send_header("Connection", "close")
+            self.close_connection = True
+        self.end_headers()
+        if send_body and file_size > 0:
+            self._stream_range(file_path, 0, file_size)
+
+    def _copy_exact(self, fh: Any, start: int, length: int) -> None:
+        try:
+            fh.seek(start)
+            remaining = length
+            while remaining > 0:
+                chunk = fh.read(min(COPY_CHUNK_SIZE, remaining))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                remaining -= len(chunk)
+        except SILENT_NET_ERRORS:
+            self.close_connection = True
+
+    def _stream_range(self, file_path: Path, start: int, length: int) -> None:
+        try:
+            with open(file_path, "rb") as fh:
+                self._copy_exact(fh, start, length)
+        except SILENT_NET_ERRORS:
+            self.close_connection = True
+
+    def do_POST(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path != "/api/progress":
+            self._send_json(404, {"ok": False, "error": "Unknown API endpoint"})
+            return
+
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send_json(400, {"ok": False, "error": "Invalid Content-Length"})
+            return
+
+        if content_length <= 0 or content_length > MAX_POST_BYTES:
+            self._send_json(400, {"ok": False, "error": "Invalid payload size"})
+            return
+
+        try:
+            raw_body = self.rfile.read(content_length)
+        except SILENT_NET_ERRORS:
+            self.close_connection = True
+            return
+
+        try:
+            body = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(400, {"ok": False, "error": "Invalid JSON body"})
+            return
+
+        if not isinstance(body, dict):
+            self._send_json(400, {"ok": False, "error": "JSON body must be an object"})
+            return
+
+        raw_dev = body.get("deviceId")
+        if raw_dev is None:
+            raw_dev = body.get("device_id")
+
+        if raw_dev is None or str(raw_dev).strip() == "":
+            safe_dev = self.default_device_id
+        else:
+            safe_dev = sanitize_device_id(raw_dev)
+            if not safe_dev:
+                self._send_json(400, {"ok": False, "error": "Invalid deviceId"})
+                return
+
+        state = body.get("state")
+        if state is None:
+            # Compatibility fallback if caller posted flat fields
+            state = {k: body[k] for k in PROGRESS_BUCKETS if isinstance(body.get(k), dict)}
+        elif not isinstance(state, dict):
+            self._send_json(400, {"ok": False, "error": "state must be an object"})
+            return
+
+        now_ms = int(time.time() * 1000)
+        doc_updated_at = to_ms_timestamp(
+            body.get("updatedAt"),
+            to_ms_timestamp(state.get("updatedAt"), now_ms),
+        )
+
+        record = {
+            "deviceId": safe_dev,
+            "updatedAt": doc_updated_at,
+            "state": state,
+        }
+
+        target_file = SYNC_DEVICES_DIR / f"{safe_dev}.json"
+        with WRITE_LOCK:
+            atomic_write_json(target_file, record)
+            loaded, devices = list_and_load_devices()
+            merged = merge_device_states(loaded)
+
+        self._send_json(
+            200,
+            {
+                "ok": True,
+                "deviceId": safe_dev,
+                "updatedAt": doc_updated_at,
+                "merged": merged,
+                "devices": devices,
+            },
+        )
+
+
+class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    request_queue_size = 128
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        _, exc, _ = sys.exc_info()
+        if isinstance(exc, SILENT_NET_ERRORS):
+            return
+        super().handle_error(request, client_address)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="ObjectOrient local learning & sync server")
+    parser.add_argument("--host", default=DEFAULT_HOST, help=f"Bind host (default: {DEFAULT_HOST})")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Bind port (default: {DEFAULT_PORT})")
+    parser.add_argument(
+        "--device",
+        default=None,
+        help="Default deviceId (pc / pad7 / phone17; auto-detected if omitted)",
+    )
+    args = parser.parse_args()
+
+    default_dev = sanitize_device_id(args.device) if args.device else detect_default_device()
+    if not default_dev:
+        default_dev = detect_default_device()
+
+    ensure_sync_dir()
+    ObjectOrientHandler.default_device_id = default_dev
+
+    server = ThreadingHTTPServer((args.host, args.port), ObjectOrientHandler)
+    print(
+        f"[ObjectOrient] Serving {ROOT_DIR} at http://{args.host}:{args.port}/ (device={default_dev})",
+        flush=True,
+    )
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[ObjectOrient] Shutting down server...", flush=True)
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

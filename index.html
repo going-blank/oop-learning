@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper" data-font="md">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>SHU OOP · 期末冲刺与原书对照学习系统</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111111'/%3E%3Crect x='0' y='0' width='32' height='5' fill='%23E1251B'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='monospace' font-size='15' font-weight='800' fill='%23FFFFFF'%3EOO%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/app.css">
+</head>
+<body>
+  <!-- 顶部 2px 瑞士朱红全局学习进度细线 -->
+  <div class="global-progress-track" aria-hidden="true">
+    <div class="global-progress-fill" id="globalProgressFill"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- PC & 平板横屏左侧精简索引导航 (220px) -->
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand">
+        <div class="brand-code tabular">SHU // CS · OOP</div>
+        <div class="brand-title">面向对象冲刺系统</div>
+        <div class="brand-sub">零基础通关 · 左题右书对照</div>
+      </div>
+
+      <nav class="nav-list" id="sidebarNav">
+        <button type="button" class="nav-btn active" data-tab="curriculum">
+          <span class="nav-num tabular">01</span>
+          <span class="nav-text">通关课程</span>
+          <span class="nav-badge tabular" id="nbCurriculum">0/8</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="visualizers">
+          <span class="nav-num tabular">02</span>
+          <span class="nav-text">交互图解</span>
+          <span class="nav-badge tabular">06</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="quiz">
+          <span class="nav-num tabular">03</span>
+          <span class="nav-text">真题刷题</span>
+          <span class="nav-badge tabular" id="nbQuiz">318</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="library">
+          <span class="nav-num tabular">04</span>
+          <span class="nav-text">原书与课件</span>
+          <span class="nav-badge tabular">62</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="flashcards">
+          <span class="nav-num tabular">05</span>
+          <span class="nav-text">闪卡与资料</span>
+          <span class="nav-badge tabular" id="nbFc">111</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="sync">
+          <span class="nav-num tabular">06</span>
+          <span class="nav-text">同步与设置</span>
+          <span class="nav-badge tabular" id="nbSync">--</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="sync-mini" id="sidebarSyncStatus">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">检测本地服务...</span>
+        </div>
+        <div class="sidebar-quick">
+          <button type="button" class="btn btn-sm btn-block pdf-chip"
+            data-pdf-file="pdfs/textbook/C++程序设计基础教程_李青.pdf"
+            data-pdf-page="1"
+            data-pdf-label="李青教材 · 封面目录">
+            打开李青原书 (416P)
+          </button>
+        </div>
+        <div class="sidebar-meta tabular">
+          DEVICE: <strong id="sidebarDeviceLabel">pc</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中间主学习工作区 -->
+    <div class="main-wrap" id="mainWrap">
+      <!-- 清爽单行 48px 瑞士风顶栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="topbar-back hidden" id="topbarBackBtn" aria-label="返回上一视图">
+            ← 返回
+          </button>
+          <div class="topbar-title" id="topbarTitle">
+            <span class="topbar-num tabular" id="topbarNum">01</span>
+            <span class="topbar-name" id="topbarName">通关课程</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-desk-stats">
+            <span class="stat-micro tabular">正确率 <strong id="statAccDesk">--</strong></span>
+            <span class="stat-micro tabular">错题 <strong id="statWrongDesk">0</strong></span>
+            <span class="stat-micro tabular">闪卡 <strong id="statFcDesk">0/111</strong></span>
+          </div>
+          <span class="stat-capsule tabular" id="topbarCapsule" title="已做真题 / 总题数">
+            <strong id="statDone">0/318</strong>
+          </span>
+          <button type="button" class="btn btn-sm topbar-action-btn" id="btnToggleLastPdf" title="打开/收起 PDF 阅读器">
+            PDF
+          </button>
+          <button type="button" class="btn btn-sm topbar-action-btn tabular" id="btnAppearance"
+            aria-expanded="false" aria-controls="appearancePopover" title="外观与字号设置">
+            Aa
+          </button>
+        </div>
+      </header>
+
+      <!-- 外观设置瑞士风浮层 -->
+      <div class="popover-backdrop hidden" id="appearanceBackdrop"></div>
+      <div class="appearance-popover hidden" id="appearancePopover" role="dialog" aria-label="外观与学习概览">
+        <div class="popover-head">
+          <span class="tabular">APPEARANCE // 外观设置</span>
+          <button type="button" class="popover-close" id="btnCloseAppearance" aria-label="关闭设置">×</button>
+        </div>
+        <div class="popover-section">
+          <div class="popover-label">纸面主题</div>
+          <div class="seg-group seg-block" role="group" aria-label="主题切换">
+            <button type="button" class="seg-btn active" data-theme-set="paper">纸白</button>
+            <button type="button" class="seg-btn" data-theme-set="warm">暖纸</button>
+            <button type="button" class="seg-btn" data-theme-set="dark">深色</button>
+          </div>
+        </div>
+        <div class="popover-section">
+          <div class="popover-label">阅读字号</div>
+          <div class="seg-group seg-block" role="group" aria-label="字号切换">
+            <button type="button" class="seg-btn tabular" data-font-set="sm">S 紧凑</button>
+            <button type="button" class="seg-btn active tabular" data-font-set="md">M 标准</button>
+            <button type="button" class="seg-btn tabular" data-font-set="lg">L 大号</button>
+          </div>
+        </div>
+        <div class="popover-stats-grid tabular">
+          <div class="pop-stat"><span>正确率</span><strong id="statAcc">--</strong></div>
+          <div class="pop-stat"><span>错题本</span><strong id="statWrong">0</strong></div>
+          <div class="pop-stat"><span>闪卡</span><strong id="statFc">0/111</strong></div>
+          <div class="pop-stat"><span>课程</span><strong id="statLessons">0/16</strong></div>
+        </div>
+      </div>
+
+      <main class="content" id="mainContent">
+        <div id="bootBanner" class="boot-banner">
+          <div class="boot-title tabular">LOADING // 正在载入题库、教材目录与 937 页课件索引...</div>
+          <div class="boot-sub">若通过 file:// 直接双击打开受浏览器跨域限制，请使用 <code>start_pc.bat</code> 或 <code>start_termux.sh</code> 启动本地服务。</div>
+        </div>
+
+        <section class="tab-pane active" id="pane-curriculum" aria-label="01 通关课程"></section>
+        <section class="tab-pane" id="pane-visualizers" aria-label="02 交互图解"></section>
+        <section class="tab-pane" id="pane-quiz" aria-label="03 真题刷题"></section>
+        <section class="tab-pane" id="pane-library" aria-label="04 原书与课件"></section>
+        <section class="tab-pane" id="pane-flashcards" aria-label="05 闪卡与资料"></section>
+        <section class="tab-pane" id="pane-sync" aria-label="06 同步与设置"></section>
+      </main>
+    </div>
+
+    <!-- 手机竖屏底部触控 Tab 栏 -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="移动端导航">
+      <button type="button" class="bnav-btn active" data-tab="curriculum">
+        <span class="bnav-num tabular">01</span><span>课程</span>
+      </button>
+      <button type="button" class="bnav-btn" data-tab="visualizers">
+        <span class="bnav-num tabular">02</span><span>图解</span>
+      </button>
+      <button type="button" class="bnav-btn" data-tab="quiz">
+        <span class="bnav-num tabular">03</span><span>刷题</span>
+      </button>
+      <button type="button" class="bnav-btn" data-tab="library">
+        <span class="bnav-num tabular">04</span><span>原书</span>
+      </button>
+      <button type="button" class="bnav-btn" data-tab="flashcards">
+        <span class="bnav-num tabular">05</span><span>闪卡</span>
+      </button>
+      <button type="button" class="bnav-btn" data-tab="sync">
+        <span class="bnav-num tabular">06</span><span>设置</span>
+      </button>
+    </nav>
+
+    <!-- 同屏右侧 / 手机全屏 PDF.js 精准定页阅读器 -->
+    <aside class="pdf-drawer" id="pdfDrawer" aria-hidden="true" aria-label="PDF 阅读器">
+      <div class="pdf-drawer-hdr">
+        <div class="pdf-hdr-top">
+          <button type="button" class="btn btn-sm pdf-back-btn" id="pdfBtnBack" title="返回上一页">← 返回</button>
+          <div class="pdf-title-wrap">
+            <div class="pdf-doc-title" id="pdfInfoLabel">未打开文档</div>
+            <div class="pdf-doc-sub tabular" id="pdfSubLabel">P.1 / --</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger pdf-close-x" id="pdfBtnClose" title="关闭阅读器 (Esc)" aria-label="关闭阅读器">×</button>
+        </div>
+
+        <div class="pdf-hdr-actions">
+          <button type="button" class="btn btn-sm" id="pdfBtnToc" title="切换李青教材目录" hidden>目录</button>
+          <button type="button" class="btn btn-sm" id="pdfBtnMode" title="切换连续滚动 / 单页专注模式">连续</button>
+          <button type="button" class="btn btn-sm" id="pdfBtnFullscreen" title="切换全屏沉浸阅读">全屏</button>
+          <a class="btn btn-sm" id="pdfBtnDownload" href="#" download title="下载原 PDF 用系统/WPS 打开">下载</a>
+          <div class="pdf-page-jump-mini">
+            <input type="number" id="pdfPageInput" class="pdf-page-input tabular" min="1" value="1" aria-label="输入页码跳转">
+            <span class="pdf-page-total tabular" id="pdfPageTotal">/ --</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pdf-notice hidden" id="pdfFileProtoNotice">
+        <strong>提示：当前为 <code>file://</code> 本地文件协议</strong>，浏览器会拦截 ES 模块与 PDF Range 分片请求。请运行 <code>start_pc.bat</code>（PC）或 Termux <code>bash start_termux.sh</code>（平板/手机）。
+        <a id="pdfProtoFallbackLink" href="#" download class="btn btn-sm" style="margin-top:8px;">下载当前 PDF 用系统阅读器打开</a>
+      </div>
+
+      <div class="pdf-drawer-body">
+        <div class="pdf-toc-panel hidden" id="pdfTocPanel">
+          <div class="pdf-toc-head">
+            <div class="pdf-toc-head-row">
+              <span class="tabular">李青教材目录 (242)</span>
+              <button type="button" class="btn btn-sm" id="pdfBtnTocClose">收起</button>
+            </div>
+            <input type="search" id="pdfTocSearch" class="f-input" placeholder="搜索章节或页码...">
+          </div>
+          <div class="pdf-toc-list" id="pdfTocList"></div>
+        </div>
+
+        <div class="pdf-canvas-wrap" id="pdfCanvasWrap">
+          <div class="pdf-loading hidden" id="pdfLoading">
+            <div class="pdf-loading-track">
+              <div class="pdf-loading-bar" id="pdfLoadingBar"></div>
+            </div>
+            <span class="tabular" id="pdfLoadingText">正在加载 PDF 页面...</span>
+          </div>
+          <div class="pdf-error hidden" id="pdfError"></div>
+
+          <!-- 连续滚动模式容器 (默认) -->
+          <div class="pdf-scroll-container" id="pdfScrollContainer"></div>
+
+          <!-- 单页专注模式容器 -->
+          <div class="pdf-single-container hidden" id="pdfSingleContainer">
+            <div class="pdf-stage" id="pdfSingleStage">
+              <canvas id="pdfCanvas"></canvas>
+              <div class="pdf-tap-zone pdf-tap-prev" id="pdfTapPrev" aria-label="上一页"></div>
+              <div class="pdf-tap-zone pdf-tap-center" id="pdfTapCenter" aria-label="切换沉浸阅读工具栏"></div>
+              <div class="pdf-tap-zone pdf-tap-next" id="pdfTapNext" aria-label="下一页"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 滑块拖动大号页码气泡 -->
+        <div class="pdf-scrub-bubble hidden tabular" id="pdfScrubBubble">P.1 / --</div>
+      </div>
+
+      <!-- 大拇指友好底部悬浮翻页与缩放控制条 -->
+      <div class="pdf-bottom-bar" id="pdfBottomBar">
+        <button type="button" class="btn btn-sm pdf-nav-btn" id="pdfBtnPrev" title="上一页">◀ 上页</button>
+        <div class="pdf-slider-wrap">
+          <input type="range" id="pdfPageSlider" class="pdf-page-slider" min="1" max="1" value="1" aria-label="拖动滑块快速翻页">
+        </div>
+        <button type="button" class="btn btn-sm pdf-nav-btn" id="pdfBtnNext" title="下一页">下页 ▶</button>
+        <div class="pdf-zoom-cluster">
+          <button type="button" class="btn btn-sm pdf-zbtn" id="pdfBtnZoomOut" title="缩小">−</button>
+          <button type="button" class="btn btn-sm pdf-zbtn tabular" id="pdfBtnFit" title="适应宽度">适宽</button>
+          <button type="button" class="btn btn-sm pdf-zbtn" id="pdfBtnZoomIn" title="放大">+</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

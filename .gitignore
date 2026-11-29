@@ -1,0 +1,13 @@
+# 静态 PDF 教材/课件/真题（约 190MB，已独立存于云端硬盘，不纳入代码 Git 仓库）
+pdfs/
+
+# 运行时设备刷题进度（随时变动，避免污染代码版本记录）
+sync/devices/*.json
+
+# Python / 系统临时文件与云盘冲突副本
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+* (conflict *).*

@@ -1,0 +1,1946 @@
+{
+  "pdf_file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+  "title": "C++程序设计基础教程（李青编著）",
+  "page_offset": 0,
+  "total_pages": 416,
+  "body_pages": 400,
+  "verified_note": "经逐页渲染 PNG 肉眼核验（第 4/14/100/244/245/255/257/259/309/362/384 页）：PDF 第 1–400 页与书页页眉页脚印刷页码 1:1 严格一致（page_offset = 0）；第 401 页为元数据页，第 402–416 页为后置的前言与原书目录。",
+  "entries": [
+    {
+      "id": "toc_001",
+      "title": "第一部分  计算与算法基础",
+      "level": 1,
+      "pdf_page": 1,
+      "printed_page": 1,
+      "stage": "00"
+    },
+    {
+      "id": "toc_002",
+      "title": "第1章  导论",
+      "level": 1,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "stage": "00"
+    },
+    {
+      "id": "toc_003",
+      "title": "1.1  计算系统",
+      "level": 2,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "stage": "00"
+    },
+    {
+      "id": "toc_004",
+      "title": "1.1.1  珠算系统",
+      "level": 3,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "stage": "00"
+    },
+    {
+      "id": "toc_005",
+      "title": "1.1.2  电子计算机基本原理",
+      "level": 3,
+      "pdf_page": 5,
+      "printed_page": 5,
+      "stage": "00"
+    },
+    {
+      "id": "toc_006",
+      "title": "1.1.3  信息数字化及其标准化",
+      "level": 3,
+      "pdf_page": 10,
+      "printed_page": 10,
+      "stage": "00"
+    },
+    {
+      "id": "toc_007",
+      "title": "1.2  计算机程序设计语言概述",
+      "level": 2,
+      "pdf_page": 14,
+      "printed_page": 14,
+      "stage": "00"
+    },
+    {
+      "id": "toc_008",
+      "title": "1.2.1  计算机低级语言与高级语言",
+      "level": 3,
+      "pdf_page": 14,
+      "printed_page": 14,
+      "stage": "00"
+    },
+    {
+      "id": "toc_009",
+      "title": "1.2.2  高级语言程序要素",
+      "level": 3,
+      "pdf_page": 16,
+      "printed_page": 16,
+      "stage": "00"
+    },
+    {
+      "id": "toc_010",
+      "title": "1.2.3  高级语言程序设计方法",
+      "level": 3,
+      "pdf_page": 16,
+      "printed_page": 16,
+      "stage": "00"
+    },
+    {
+      "id": "toc_011",
+      "title": "1.3  算法基础",
+      "level": 2,
+      "pdf_page": 18,
+      "printed_page": 18,
+      "stage": "00"
+    },
+    {
+      "id": "toc_012",
+      "title": "1.3.1  算法的概念",
+      "level": 3,
+      "pdf_page": 18,
+      "printed_page": 18,
+      "stage": "00"
+    },
+    {
+      "id": "toc_013",
+      "title": "1.3.2  算法的表示",
+      "level": 3,
+      "pdf_page": 18,
+      "printed_page": 18,
+      "stage": "00"
+    },
+    {
+      "id": "toc_014",
+      "title": "第二部分  面向过程程序设计",
+      "level": 1,
+      "pdf_page": 23,
+      "printed_page": 23,
+      "stage": "00"
+    },
+    {
+      "id": "toc_015",
+      "title": "第2章  C++ 概貌",
+      "level": 1,
+      "pdf_page": 25,
+      "printed_page": 25,
+      "stage": "00"
+    },
+    {
+      "id": "toc_016",
+      "title": "2.1  基本程序设计",
+      "level": 2,
+      "pdf_page": 25,
+      "printed_page": 25,
+      "stage": "00"
+    },
+    {
+      "id": "toc_017",
+      "title": "2.1.1  “算术测验”程序之一",
+      "level": 3,
+      "pdf_page": 25,
+      "printed_page": 25,
+      "stage": "00"
+    },
+    {
+      "id": "toc_018",
+      "title": "2.1.2  C++ 程序基本元素",
+      "level": 3,
+      "pdf_page": 28,
+      "printed_page": 28,
+      "stage": "00"
+    },
+    {
+      "id": "toc_019",
+      "title": "2.1.3  输入输出及赋值操作",
+      "level": 3,
+      "pdf_page": 31,
+      "printed_page": 31,
+      "stage": "00"
+    },
+    {
+      "id": "toc_020",
+      "title": "2.2  基本程序改进",
+      "level": 2,
+      "pdf_page": 33,
+      "printed_page": 33,
+      "stage": "00"
+    },
+    {
+      "id": "toc_021",
+      "title": "2.2.1  “算术测验”程序之二",
+      "level": 3,
+      "pdf_page": 33,
+      "printed_page": 33,
+      "stage": "00"
+    },
+    {
+      "id": "toc_022",
+      "title": "2.2.2  C++ 基本运算符",
+      "level": 3,
+      "pdf_page": 34,
+      "printed_page": 34,
+      "stage": "00"
+    },
+    {
+      "id": "toc_023",
+      "title": "2.2.3  C++ 程序流程控制",
+      "level": 3,
+      "pdf_page": 38,
+      "printed_page": 38,
+      "stage": "00"
+    },
+    {
+      "id": "toc_024",
+      "title": "2.3  基本程序扩展",
+      "level": 2,
+      "pdf_page": 44,
+      "printed_page": 44,
+      "stage": "00"
+    },
+    {
+      "id": "toc_025",
+      "title": "2.3.1  简单函数",
+      "level": 3,
+      "pdf_page": 44,
+      "printed_page": 44,
+      "stage": "00"
+    },
+    {
+      "id": "toc_026",
+      "title": "2.3.2  多文件结构",
+      "level": 3,
+      "pdf_page": 46,
+      "printed_page": 46,
+      "stage": "00"
+    },
+    {
+      "id": "toc_027",
+      "title": "2.4  C++ 程序开发流程",
+      "level": 2,
+      "pdf_page": 48,
+      "printed_page": 48,
+      "stage": "00"
+    },
+    {
+      "id": "toc_028",
+      "title": "2.5  C++ 应用程序集成开发环境简介",
+      "level": 2,
+      "pdf_page": 49,
+      "printed_page": 49,
+      "stage": "00"
+    },
+    {
+      "id": "toc_029",
+      "title": "2.6  趣味程序——变换的字符",
+      "level": 2,
+      "pdf_page": 53,
+      "printed_page": 53,
+      "stage": "00"
+    },
+    {
+      "id": "toc_030",
+      "title": "第3章  数据的表示及 I/O 流格式控制",
+      "level": 1,
+      "pdf_page": 61,
+      "printed_page": 61,
+      "stage": "00"
+    },
+    {
+      "id": "toc_031",
+      "title": "3.1  数据的表示",
+      "level": 2,
+      "pdf_page": 61,
+      "printed_page": 61,
+      "stage": "00"
+    },
+    {
+      "id": "toc_032",
+      "title": "3.1.1  变量",
+      "level": 3,
+      "pdf_page": 61,
+      "printed_page": 61,
+      "stage": "00"
+    },
+    {
+      "id": "toc_033",
+      "title": "3.1.2  变量",
+      "level": 3,
+      "pdf_page": 62,
+      "printed_page": 62,
+      "stage": "00"
+    },
+    {
+      "id": "toc_034",
+      "title": "3.1.3  变量的引用",
+      "level": 3,
+      "pdf_page": 67,
+      "printed_page": 67,
+      "stage": "00"
+    },
+    {
+      "id": "toc_035",
+      "title": "3.1.4  常量的引用",
+      "level": 3,
+      "pdf_page": 68,
+      "printed_page": 68,
+      "stage": "00"
+    },
+    {
+      "id": "toc_036",
+      "title": "3.2  函数",
+      "level": 2,
+      "pdf_page": 69,
+      "printed_page": 69,
+      "stage": "00"
+    },
+    {
+      "id": "toc_037",
+      "title": "3.2.1  函数的形参表",
+      "level": 3,
+      "pdf_page": 70,
+      "printed_page": 70,
+      "stage": "00"
+    },
+    {
+      "id": "toc_038",
+      "title": "3.2.2  函数的返回值类型",
+      "level": 3,
+      "pdf_page": 75,
+      "printed_page": 75,
+      "stage": "00"
+    },
+    {
+      "id": "toc_039",
+      "title": "3.3  运算符表达式",
+      "level": 2,
+      "pdf_page": 77,
+      "printed_page": 77,
+      "stage": "00"
+    },
+    {
+      "id": "toc_040",
+      "title": "3.3.1  C++ 运算符汇总",
+      "level": 3,
+      "pdf_page": 77,
+      "printed_page": 77,
+      "stage": "00"
+    },
+    {
+      "id": "toc_041",
+      "title": "3.3.2  单目运算",
+      "level": 3,
+      "pdf_page": 79,
+      "printed_page": 79,
+      "stage": "00"
+    },
+    {
+      "id": "toc_042",
+      "title": "3.3.3  二进制位运算",
+      "level": 3,
+      "pdf_page": 80,
+      "printed_page": 80,
+      "stage": "00"
+    },
+    {
+      "id": "toc_043",
+      "title": "3.3.4  迭代赋值运算",
+      "level": 3,
+      "pdf_page": 80,
+      "printed_page": 80,
+      "stage": "00"
+    },
+    {
+      "id": "toc_044",
+      "title": "3.3.5  抽取及输入运算",
+      "level": 3,
+      "pdf_page": 80,
+      "printed_page": 80,
+      "stage": "00"
+    },
+    {
+      "id": "toc_045",
+      "title": "3.3.6  三目条件运算",
+      "level": 3,
+      "pdf_page": 81,
+      "printed_page": 81,
+      "stage": "00"
+    },
+    {
+      "id": "toc_046",
+      "title": "3.3.7  逗号运算",
+      "level": 3,
+      "pdf_page": 81,
+      "printed_page": 81,
+      "stage": "00"
+    },
+    {
+      "id": "toc_047",
+      "title": "3.3.8  区分作用域",
+      "level": 3,
+      "pdf_page": 81,
+      "printed_page": 81,
+      "stage": "00"
+    },
+    {
+      "id": "toc_048",
+      "title": "3.4  语句",
+      "level": 2,
+      "pdf_page": 82,
+      "printed_page": 82,
+      "stage": "00"
+    },
+    {
+      "id": "toc_049",
+      "title": "3.5  I/O 流格式控制",
+      "level": 2,
+      "pdf_page": 82,
+      "printed_page": 82,
+      "stage": "00"
+    },
+    {
+      "id": "toc_050",
+      "title": "3.6  应用程序",
+      "level": 2,
+      "pdf_page": 86,
+      "printed_page": 86,
+      "stage": "00"
+    },
+    {
+      "id": "toc_051",
+      "title": "3.6.1  深入理解 ASCII 字符集",
+      "level": 3,
+      "pdf_page": 86,
+      "printed_page": 86,
+      "stage": "00"
+    },
+    {
+      "id": "toc_052",
+      "title": "3.6.2  深入理解整型数据",
+      "level": 3,
+      "pdf_page": 87,
+      "printed_page": 87,
+      "stage": "00"
+    },
+    {
+      "id": "toc_053",
+      "title": "3.6.3  输出字符串常量",
+      "level": 3,
+      "pdf_page": 89,
+      "printed_page": 89,
+      "stage": "00"
+    },
+    {
+      "id": "toc_054",
+      "title": "3.7  趣味程序——行走的字符串",
+      "level": 2,
+      "pdf_page": 90,
+      "printed_page": 90,
+      "stage": "00"
+    },
+    {
+      "id": "toc_055",
+      "title": "第4章  变量设计",
+      "level": 1,
+      "pdf_page": 97,
+      "printed_page": 97,
+      "stage": "00"
+    },
+    {
+      "id": "toc_056",
+      "title": "4.1  穷举计算",
+      "level": 2,
+      "pdf_page": 97,
+      "printed_page": 97,
+      "stage": "00"
+    },
+    {
+      "id": "toc_057",
+      "title": "4.1.1  “有钱买百鸡”问题",
+      "level": 3,
+      "pdf_page": 97,
+      "printed_page": 97,
+      "stage": "00"
+    },
+    {
+      "id": "toc_058",
+      "title": "4.1.2  判定素数",
+      "level": 3,
+      "pdf_page": 100,
+      "printed_page": 100,
+      "stage": "00"
+    },
+    {
+      "id": "toc_059",
+      "title": "4.2  迭代计算",
+      "level": 2,
+      "pdf_page": 101,
+      "printed_page": 101,
+      "stage": "00"
+    },
+    {
+      "id": "toc_060",
+      "title": "4.2.1  牛顿迭代法",
+      "level": 3,
+      "pdf_page": 101,
+      "printed_page": 101,
+      "stage": "00"
+    },
+    {
+      "id": "toc_061",
+      "title": "4.2.2   级数计算",
+      "level": 3,
+      "pdf_page": 102,
+      "printed_page": 102,
+      "stage": "00"
+    },
+    {
+      "id": "toc_062",
+      "title": "4.2.3  素大公倍数和最小公倍数",
+      "level": 3,
+      "pdf_page": 105,
+      "printed_page": 105,
+      "stage": "00"
+    },
+    {
+      "id": "toc_063",
+      "title": "4.3  标志变量的设计与应用",
+      "level": 2,
+      "pdf_page": 107,
+      "printed_page": 107,
+      "stage": "00"
+    },
+    {
+      "id": "toc_064",
+      "title": "4.3.1  整除问题",
+      "level": 3,
+      "pdf_page": 107,
+      "printed_page": 107,
+      "stage": "00"
+    },
+    {
+      "id": "toc_065",
+      "title": "4.3.2  三角形的周长及面积",
+      "level": 3,
+      "pdf_page": 109,
+      "printed_page": 109,
+      "stage": "00"
+    },
+    {
+      "id": "toc_066",
+      "title": "4.4  单变量“洋葱评分”程序设计",
+      "level": 2,
+      "pdf_page": 109,
+      "printed_page": 109,
+      "stage": "00"
+    },
+    {
+      "id": "toc_067",
+      "title": "4.4.1  问题描述及算法分析",
+      "level": 3,
+      "pdf_page": 109,
+      "printed_page": 109,
+      "stage": "00"
+    },
+    {
+      "id": "toc_068",
+      "title": "4.4.2  程序实现",
+      "level": 3,
+      "pdf_page": 110,
+      "printed_page": 110,
+      "stage": "00"
+    },
+    {
+      "id": "toc_069",
+      "title": "4.5  趣味程序——打打字母游戏",
+      "level": 2,
+      "pdf_page": 112,
+      "printed_page": 112,
+      "stage": "00"
+    },
+    {
+      "id": "toc_070",
+      "title": "第5章  数组与指针",
+      "level": 1,
+      "pdf_page": 118,
+      "printed_page": 118,
+      "stage": "00"
+    },
+    {
+      "id": "toc_071",
+      "title": "5.1  数组",
+      "level": 2,
+      "pdf_page": 118,
+      "printed_page": 118,
+      "stage": "00"
+    },
+    {
+      "id": "toc_072",
+      "title": "5.1.1  数组的定义",
+      "level": 3,
+      "pdf_page": 118,
+      "printed_page": 118,
+      "stage": "00"
+    },
+    {
+      "id": "toc_073",
+      "title": "5.1.2  访问数组元素",
+      "level": 3,
+      "pdf_page": 119,
+      "printed_page": 119,
+      "stage": "00"
+    },
+    {
+      "id": "toc_074",
+      "title": "5.1.3  多维数组",
+      "level": 3,
+      "pdf_page": 119,
+      "printed_page": 119,
+      "stage": "00"
+    },
+    {
+      "id": "toc_075",
+      "title": "5.2  数组级“详卷评分”程序设计",
+      "level": 2,
+      "pdf_page": 120,
+      "printed_page": 120,
+      "stage": "00"
+    },
+    {
+      "id": "toc_076",
+      "title": "5.2.1  问题描述及算法分析",
+      "level": 3,
+      "pdf_page": 120,
+      "printed_page": 120,
+      "stage": "00"
+    },
+    {
+      "id": "toc_077",
+      "title": "5.2.2  程序实现",
+      "level": 3,
+      "pdf_page": 121,
+      "printed_page": 121,
+      "stage": "00"
+    },
+    {
+      "id": "toc_078",
+      "title": "5.3  指针",
+      "level": 2,
+      "pdf_page": 122,
+      "printed_page": 122,
+      "stage": "00"
+    },
+    {
+      "id": "toc_079",
+      "title": "5.3.1  定义指针变量",
+      "level": 3,
+      "pdf_page": 123,
+      "printed_page": 123,
+      "stage": "00"
+    },
+    {
+      "id": "toc_080",
+      "title": "5.3.2  指针运算",
+      "level": 3,
+      "pdf_page": 123,
+      "printed_page": 123,
+      "stage": "00"
+    },
+    {
+      "id": "toc_081",
+      "title": "5.4  动态变量和动态数组——堆变量和堆数组",
+      "level": 2,
+      "pdf_page": 125,
+      "printed_page": 125,
+      "stage": "00"
+    },
+    {
+      "id": "toc_082",
+      "title": "5.5  地址值在函数之间传递",
+      "level": 2,
+      "pdf_page": 127,
+      "printed_page": 127,
+      "stage": "00"
+    },
+    {
+      "id": "toc_083",
+      "title": "5.5.1  传递地址值——值传递",
+      "level": 3,
+      "pdf_page": 127,
+      "printed_page": 127,
+      "stage": "00"
+    },
+    {
+      "id": "toc_084",
+      "title": "5.5.2  传递指针变量——引用传递",
+      "level": 3,
+      "pdf_page": 130,
+      "printed_page": 130,
+      "stage": "00"
+    },
+    {
+      "id": "toc_085",
+      "title": "5.5.3  返回地址",
+      "level": 3,
+      "pdf_page": 131,
+      "printed_page": 131,
+      "stage": "00"
+    },
+    {
+      "id": "toc_086",
+      "title": "5.6  堆数组级“详卷评分”程序设计",
+      "level": 2,
+      "pdf_page": 132,
+      "printed_page": 132,
+      "stage": "00"
+    },
+    {
+      "id": "toc_087",
+      "title": "5.7  字符数组与 C-字符串",
+      "level": 2,
+      "pdf_page": 134,
+      "printed_page": 134,
+      "stage": "00"
+    },
+    {
+      "id": "toc_088",
+      "title": "5.7.1  字符数组",
+      "level": 3,
+      "pdf_page": 134,
+      "printed_page": 134,
+      "stage": "00"
+    },
+    {
+      "id": "toc_089",
+      "title": "5.7.2  C-字符串",
+      "level": 3,
+      "pdf_page": 135,
+      "printed_page": 135,
+      "stage": "00"
+    },
+    {
+      "id": "toc_090",
+      "title": "5.7.3  字符串 I/O 操作",
+      "level": 3,
+      "pdf_page": 136,
+      "printed_page": 136,
+      "stage": "00"
+    },
+    {
+      "id": "toc_091",
+      "title": "5.7.4  C-字符串处理函数",
+      "level": 3,
+      "pdf_page": 138,
+      "printed_page": 138,
+      "stage": "00"
+    },
+    {
+      "id": "toc_092",
+      "title": "5.8  指针数组与数组指针",
+      "level": 2,
+      "pdf_page": 140,
+      "printed_page": 140,
+      "stage": "00"
+    },
+    {
+      "id": "toc_093",
+      "title": "5.8.1  指针数组",
+      "level": 3,
+      "pdf_page": 140,
+      "printed_page": 140,
+      "stage": "00"
+    },
+    {
+      "id": "toc_094",
+      "title": "5.8.2  数组指针",
+      "level": 3,
+      "pdf_page": 142,
+      "printed_page": 142,
+      "stage": "00"
+    },
+    {
+      "id": "toc_095",
+      "title": "5.9  趣味程序",
+      "level": 2,
+      "pdf_page": 143,
+      "printed_page": 143,
+      "stage": "00"
+    },
+    {
+      "id": "toc_096",
+      "title": "5.9.1  生日的概率问题",
+      "level": 3,
+      "pdf_page": 143,
+      "printed_page": 143,
+      "stage": "00"
+    },
+    {
+      "id": "toc_097",
+      "title": "5.9.2  匹配的概率问题",
+      "level": 3,
+      "pdf_page": 144,
+      "printed_page": 144,
+      "stage": "00"
+    },
+    {
+      "id": "toc_098",
+      "title": "5.9.3  模仿密码输入",
+      "level": 3,
+      "pdf_page": 146,
+      "printed_page": 146,
+      "stage": "00"
+    },
+    {
+      "id": "toc_099",
+      "title": "第6章  函数",
+      "level": 1,
+      "pdf_page": 157,
+      "printed_page": 157,
+      "stage": "00"
+    },
+    {
+      "id": "toc_100",
+      "title": "6.1  函数概述",
+      "level": 2,
+      "pdf_page": 157,
+      "printed_page": 157,
+      "stage": "00"
+    },
+    {
+      "id": "toc_101",
+      "title": "6.2  函数的调用机制",
+      "level": 2,
+      "pdf_page": 157,
+      "printed_page": 157,
+      "stage": "00"
+    },
+    {
+      "id": "toc_102",
+      "title": "6.2.1  函数调用的栈操作过程",
+      "level": 3,
+      "pdf_page": 158,
+      "printed_page": 158,
+      "stage": "00"
+    },
+    {
+      "id": "toc_103",
+      "title": "6.2.2  函数原型纵览",
+      "level": 3,
+      "pdf_page": 162,
+      "printed_page": 162,
+      "stage": "00"
+    },
+    {
+      "id": "toc_104",
+      "title": "6.3  函数级“详卷评分”程序设计",
+      "level": 2,
+      "pdf_page": 165,
+      "printed_page": 165,
+      "stage": "00"
+    },
+    {
+      "id": "toc_105",
+      "title": "6.3.1  功能模块设计",
+      "level": 3,
+      "pdf_page": 165,
+      "printed_page": 165,
+      "stage": "00"
+    },
+    {
+      "id": "toc_106",
+      "title": "6.3.2  功能实现——函数定义",
+      "level": 3,
+      "pdf_page": 167,
+      "printed_page": 167,
+      "stage": "00"
+    },
+    {
+      "id": "toc_107",
+      "title": "6.4  递归函数",
+      "level": 2,
+      "pdf_page": 170,
+      "printed_page": 170,
+      "stage": "00"
+    },
+    {
+      "id": "toc_108",
+      "title": "6.5  函数重载",
+      "level": 2,
+      "pdf_page": 172,
+      "printed_page": 172,
+      "stage": "00"
+    },
+    {
+      "id": "toc_109",
+      "title": "6.6  参数带默认值的函数",
+      "level": 2,
+      "pdf_page": 173,
+      "printed_page": 173,
+      "stage": "00"
+    },
+    {
+      "id": "toc_110",
+      "title": "6.7  内联函数",
+      "level": 2,
+      "pdf_page": 174,
+      "printed_page": 174,
+      "stage": "00"
+    },
+    {
+      "id": "toc_111",
+      "title": "6.8  函数模板",
+      "level": 2,
+      "pdf_page": 175,
+      "printed_page": 175,
+      "stage": "06"
+    },
+    {
+      "id": "toc_112",
+      "title": "6.8.1  描述函数模板",
+      "level": 3,
+      "pdf_page": 175,
+      "printed_page": 175,
+      "stage": "06"
+    },
+    {
+      "id": "toc_113",
+      "title": "6.8.2  模板函数的使用",
+      "level": 3,
+      "pdf_page": 175,
+      "printed_page": 175,
+      "stage": "06"
+    },
+    {
+      "id": "toc_114",
+      "title": "6.8.3  重载模板函数",
+      "level": 3,
+      "pdf_page": 177,
+      "printed_page": 177,
+      "stage": "06"
+    },
+    {
+      "id": "toc_115",
+      "title": "6.9  函数应用",
+      "level": 2,
+      "pdf_page": 177,
+      "printed_page": 177,
+      "stage": "06"
+    },
+    {
+      "id": "toc_116",
+      "title": "6.9.1  静态局部变量的特性",
+      "level": 3,
+      "pdf_page": 177,
+      "printed_page": 177,
+      "stage": "06"
+    },
+    {
+      "id": "toc_117",
+      "title": "6.9.2  排序",
+      "level": 3,
+      "pdf_page": 179,
+      "printed_page": 179,
+      "stage": "00"
+    },
+    {
+      "id": "toc_118",
+      "title": "6.9.3  定积分计算",
+      "level": 3,
+      "pdf_page": 183,
+      "printed_page": 183,
+      "stage": "00"
+    },
+    {
+      "id": "toc_119",
+      "title": "6.9.4  矩阵乘积",
+      "level": 3,
+      "pdf_page": 185,
+      "printed_page": 185,
+      "stage": "00"
+    },
+    {
+      "id": "toc_120",
+      "title": "6.9.5  动态二维数组",
+      "level": 3,
+      "pdf_page": 187,
+      "printed_page": 187,
+      "stage": "00"
+    },
+    {
+      "id": "toc_121",
+      "title": "6.10  趣味程序——高尔顿钉板实验模拟",
+      "level": 2,
+      "pdf_page": 189,
+      "printed_page": 189,
+      "stage": "00"
+    },
+    {
+      "id": "toc_122",
+      "title": "第7章  程序结构",
+      "level": 1,
+      "pdf_page": 199,
+      "printed_page": 199,
+      "stage": "00"
+    },
+    {
+      "id": "toc_123",
+      "title": "7.1  多文件结构",
+      "level": 2,
+      "pdf_page": 199,
+      "printed_page": 199,
+      "stage": "00"
+    },
+    {
+      "id": "toc_124",
+      "title": "7.1.1  同一编译单元中的共享变量及函数",
+      "level": 3,
+      "pdf_page": 199,
+      "printed_page": 199,
+      "stage": "00"
+    },
+    {
+      "id": "toc_125",
+      "title": "7.1.2  不同编译单元中的共享变量及函数",
+      "level": 3,
+      "pdf_page": 199,
+      "printed_page": 199,
+      "stage": "00"
+    },
+    {
+      "id": "toc_126",
+      "title": "7.1.3  头文件",
+      "level": 3,
+      "pdf_page": 200,
+      "printed_page": 200,
+      "stage": "00"
+    },
+    {
+      "id": "toc_127",
+      "title": "7.2  编译预处理指令",
+      "level": 2,
+      "pdf_page": 202,
+      "printed_page": 202,
+      "stage": "00"
+    },
+    {
+      "id": "toc_128",
+      "title": "7.2.1  文件包含指令",
+      "level": 3,
+      "pdf_page": 202,
+      "printed_page": 202,
+      "stage": "00"
+    },
+    {
+      "id": "toc_129",
+      "title": "7.2.2  宏定义指令",
+      "level": 3,
+      "pdf_page": 202,
+      "printed_page": 202,
+      "stage": "00"
+    },
+    {
+      "id": "toc_130",
+      "title": "7.2.3  条件编译指令",
+      "level": 3,
+      "pdf_page": 203,
+      "printed_page": 203,
+      "stage": "00"
+    },
+    {
+      "id": "toc_131",
+      "title": "7.3  名字空间",
+      "level": 2,
+      "pdf_page": 205,
+      "printed_page": 205,
+      "stage": "00"
+    },
+    {
+      "id": "toc_132",
+      "title": "7.4  隐藏函数的定义",
+      "level": 2,
+      "pdf_page": 209,
+      "printed_page": 209,
+      "stage": "00"
+    },
+    {
+      "id": "toc_133",
+      "title": "第8章  链表",
+      "level": 1,
+      "pdf_page": 211,
+      "printed_page": 211,
+      "stage": "00"
+    },
+    {
+      "id": "toc_134",
+      "title": "8.1  结构体",
+      "level": 2,
+      "pdf_page": 211,
+      "printed_page": 211,
+      "stage": "00"
+    },
+    {
+      "id": "toc_135",
+      "title": "8.1.1  数据组织形式描述",
+      "level": 3,
+      "pdf_page": 211,
+      "printed_page": 211,
+      "stage": "00"
+    },
+    {
+      "id": "toc_136",
+      "title": "8.1.2  创建结构体对象",
+      "level": 3,
+      "pdf_page": 211,
+      "printed_page": 211,
+      "stage": "00"
+    },
+    {
+      "id": "toc_137",
+      "title": "8.1.3  访问对象的成员",
+      "level": 3,
+      "pdf_page": 212,
+      "printed_page": 212,
+      "stage": "00"
+    },
+    {
+      "id": "toc_138",
+      "title": "8.2  链表的概念",
+      "level": 2,
+      "pdf_page": 213,
+      "printed_page": 213,
+      "stage": "00"
+    },
+    {
+      "id": "toc_139",
+      "title": "8.2.1  结点的结构",
+      "level": 3,
+      "pdf_page": 213,
+      "printed_page": 213,
+      "stage": "00"
+    },
+    {
+      "id": "toc_140",
+      "title": "8.2.2  单向链表",
+      "level": 3,
+      "pdf_page": 214,
+      "printed_page": 214,
+      "stage": "00"
+    },
+    {
+      "id": "toc_141",
+      "title": "8.3  链表操作",
+      "level": 2,
+      "pdf_page": 215,
+      "printed_page": 215,
+      "stage": "00"
+    },
+    {
+      "id": "toc_142",
+      "title": "8.3.1  遍历",
+      "level": 3,
+      "pdf_page": 215,
+      "printed_page": 215,
+      "stage": "00"
+    },
+    {
+      "id": "toc_143",
+      "title": "8.3.2  插入一个结点",
+      "level": 3,
+      "pdf_page": 218,
+      "printed_page": 218,
+      "stage": "00"
+    },
+    {
+      "id": "toc_144",
+      "title": "8.3.3  删除一个结点",
+      "level": 3,
+      "pdf_page": 218,
+      "printed_page": 218,
+      "stage": "00"
+    },
+    {
+      "id": "toc_145",
+      "title": "8.3.4  链表级“详卷评分”程序清单",
+      "level": 3,
+      "pdf_page": 219,
+      "printed_page": 219,
+      "stage": "00"
+    },
+    {
+      "id": "toc_146",
+      "title": "第三部分  面向对象程序设计",
+      "level": 1,
+      "pdf_page": 237,
+      "printed_page": 237,
+      "stage": "00"
+    },
+    {
+      "id": "toc_147",
+      "title": "第9章  类与类的对象",
+      "level": 1,
+      "pdf_page": 239,
+      "printed_page": 239,
+      "stage": "01"
+    },
+    {
+      "id": "toc_148",
+      "title": "9.1  类的声明",
+      "level": 2,
+      "pdf_page": 240,
+      "printed_page": 240,
+      "stage": "01"
+    },
+    {
+      "id": "toc_149",
+      "title": "9.1.1  成员的访问控制",
+      "level": 3,
+      "pdf_page": 241,
+      "printed_page": 241,
+      "stage": "01"
+    },
+    {
+      "id": "toc_150",
+      "title": "9.1.2  数据成员和成员函数",
+      "level": 3,
+      "pdf_page": 241,
+      "printed_page": 241,
+      "stage": "01"
+    },
+    {
+      "id": "toc_151",
+      "title": "9.2  创建类的对象",
+      "level": 2,
+      "pdf_page": 242,
+      "printed_page": 242,
+      "stage": "01"
+    },
+    {
+      "id": "toc_152",
+      "title": "9.2.1  创建对象",
+      "level": 3,
+      "pdf_page": 242,
+      "printed_page": 242,
+      "stage": "01"
+    },
+    {
+      "id": "toc_153",
+      "title": "9.2.2  对象的基本空间",
+      "level": 3,
+      "pdf_page": 243,
+      "printed_page": 243,
+      "stage": "01"
+    },
+    {
+      "id": "toc_154",
+      "title": "9.3  对象的自我表现",
+      "level": 2,
+      "pdf_page": 243,
+      "printed_page": 243,
+      "stage": "01"
+    },
+    {
+      "id": "toc_155",
+      "title": "9.3.1  this 指针常量",
+      "level": 3,
+      "pdf_page": 244,
+      "printed_page": 244,
+      "stage": "01"
+    },
+    {
+      "id": "toc_156",
+      "title": "9.3.2  常量成员函数",
+      "level": 3,
+      "pdf_page": 245,
+      "printed_page": 245,
+      "stage": "01"
+    },
+    {
+      "id": "toc_157",
+      "title": "9.4  封装与隐藏",
+      "level": 2,
+      "pdf_page": 246,
+      "printed_page": 246,
+      "stage": "01"
+    },
+    {
+      "id": "toc_158",
+      "title": "9.4.1  屏蔽类的内部实现",
+      "level": 3,
+      "pdf_page": 246,
+      "printed_page": 246,
+      "stage": "01"
+    },
+    {
+      "id": "toc_159",
+      "title": "9.4.2  隐藏类的内部实现",
+      "level": 3,
+      "pdf_page": 249,
+      "printed_page": 249,
+      "stage": "01"
+    },
+    {
+      "id": "toc_160",
+      "title": "9.5  类模板与模板类",
+      "level": 2,
+      "pdf_page": 251,
+      "printed_page": 251,
+      "stage": "06"
+    },
+    {
+      "id": "toc_161",
+      "title": "9.5.1  类模板声明",
+      "level": 3,
+      "pdf_page": 251,
+      "printed_page": 251,
+      "stage": "06"
+    },
+    {
+      "id": "toc_162",
+      "title": "9.5.2  模板类及其对象",
+      "level": 3,
+      "pdf_page": 252,
+      "printed_page": 252,
+      "stage": "06"
+    },
+    {
+      "id": "toc_163",
+      "title": "第10章  构造函数及赋值运算",
+      "level": 1,
+      "pdf_page": 258,
+      "printed_page": 258,
+      "stage": "02"
+    },
+    {
+      "id": "toc_164",
+      "title": "10.1  构造函数",
+      "level": 2,
+      "pdf_page": 258,
+      "printed_page": 258,
+      "stage": "02"
+    },
+    {
+      "id": "toc_165",
+      "title": "10.1.1  默认构造函数",
+      "level": 3,
+      "pdf_page": 258,
+      "printed_page": 258,
+      "stage": "02"
+    },
+    {
+      "id": "toc_166",
+      "title": "10.1.2  转换构造函数",
+      "level": 3,
+      "pdf_page": 259,
+      "printed_page": 259,
+      "stage": "02"
+    },
+    {
+      "id": "toc_167",
+      "title": "10.1.3  构造函数的使用",
+      "level": 3,
+      "pdf_page": 261,
+      "printed_page": 261,
+      "stage": "02"
+    },
+    {
+      "id": "toc_168",
+      "title": "10.2  析构函数",
+      "level": 2,
+      "pdf_page": 263,
+      "printed_page": 263,
+      "stage": "02"
+    },
+    {
+      "id": "toc_169",
+      "title": "10.2.1  析构函数的概念",
+      "level": 3,
+      "pdf_page": 263,
+      "printed_page": 263,
+      "stage": "02"
+    },
+    {
+      "id": "toc_170",
+      "title": "10.2.2  对象构造和析构的顺序",
+      "level": 3,
+      "pdf_page": 263,
+      "printed_page": 263,
+      "stage": "02"
+    },
+    {
+      "id": "toc_171",
+      "title": "10.3  拷贝构造函数",
+      "level": 2,
+      "pdf_page": 263,
+      "printed_page": 263,
+      "stage": "02"
+    },
+    {
+      "id": "toc_172",
+      "title": "10.3.1  浅拷贝构造——拷贝对象基本空间的数据成员",
+      "level": 3,
+      "pdf_page": 265,
+      "printed_page": 265,
+      "stage": "02"
+    },
+    {
+      "id": "toc_173",
+      "title": "10.3.2  对象的资源空间",
+      "level": 3,
+      "pdf_page": 268,
+      "printed_page": 268,
+      "stage": "02"
+    },
+    {
+      "id": "toc_174",
+      "title": "10.3.3  深拷贝构造——构造属于自己的资源空间",
+      "level": 3,
+      "pdf_page": 269,
+      "printed_page": 269,
+      "stage": "02"
+    },
+    {
+      "id": "toc_175",
+      "title": "10.4  赋值运算",
+      "level": 2,
+      "pdf_page": 271,
+      "printed_page": 271,
+      "stage": "02"
+    },
+    {
+      "id": "toc_176",
+      "title": "10.5  组合成员的构造",
+      "level": 2,
+      "pdf_page": 274,
+      "printed_page": 274,
+      "stage": "02"
+    },
+    {
+      "id": "toc_177",
+      "title": "10.5.1  成员的构造时机",
+      "level": 3,
+      "pdf_page": 274,
+      "printed_page": 274,
+      "stage": "02"
+    },
+    {
+      "id": "toc_178",
+      "title": "10.5.2  组合成员的构造——冒号语法",
+      "level": 3,
+      "pdf_page": 275,
+      "printed_page": 275,
+      "stage": "02"
+    },
+    {
+      "id": "toc_179",
+      "title": "10.6  趣味程序——模拟银行打印储户存折",
+      "level": 2,
+      "pdf_page": 280,
+      "printed_page": 280,
+      "stage": "02"
+    },
+    {
+      "id": "toc_180",
+      "title": "第11章  静态成员及友元",
+      "level": 1,
+      "pdf_page": 288,
+      "printed_page": 288,
+      "stage": "03"
+    },
+    {
+      "id": "toc_181",
+      "title": "11.1  静态成员",
+      "level": 2,
+      "pdf_page": 288,
+      "printed_page": 288,
+      "stage": "03"
+    },
+    {
+      "id": "toc_182",
+      "title": "11.1.1  静态数据成员",
+      "level": 3,
+      "pdf_page": 289,
+      "printed_page": 289,
+      "stage": "03"
+    },
+    {
+      "id": "toc_183",
+      "title": "11.1.2  静态成员函数",
+      "level": 3,
+      "pdf_page": 290,
+      "printed_page": 290,
+      "stage": "03"
+    },
+    {
+      "id": "toc_184",
+      "title": "11.2  友元",
+      "level": 2,
+      "pdf_page": 294,
+      "printed_page": 294,
+      "stage": "03"
+    },
+    {
+      "id": "toc_185",
+      "title": "11.2.1  友元函数",
+      "level": 3,
+      "pdf_page": 294,
+      "printed_page": 294,
+      "stage": "03"
+    },
+    {
+      "id": "toc_186",
+      "title": "11.2.2  友元类",
+      "level": 3,
+      "pdf_page": 299,
+      "printed_page": 299,
+      "stage": "03"
+    },
+    {
+      "id": "toc_187",
+      "title": "11.3  趣味程序——自动单词链表类",
+      "level": 2,
+      "pdf_page": 300,
+      "printed_page": 300,
+      "stage": "03"
+    },
+    {
+      "id": "toc_188",
+      "title": "第12章  运算符重载",
+      "level": 1,
+      "pdf_page": 308,
+      "printed_page": 308,
+      "stage": "04"
+    },
+    {
+      "id": "toc_189",
+      "title": "12.1  运算符概述",
+      "level": 2,
+      "pdf_page": 308,
+      "printed_page": 308,
+      "stage": "04"
+    },
+    {
+      "id": "toc_190",
+      "title": "12.2  重载运算符",
+      "level": 2,
+      "pdf_page": 309,
+      "printed_page": 309,
+      "stage": "04"
+    },
+    {
+      "id": "toc_191",
+      "title": "12.2.1  重载双目运算符",
+      "level": 3,
+      "pdf_page": 313,
+      "printed_page": 313,
+      "stage": "04"
+    },
+    {
+      "id": "toc_192",
+      "title": "12.2.2  重载单目运算符",
+      "level": 3,
+      "pdf_page": 315,
+      "printed_page": 315,
+      "stage": "04"
+    },
+    {
+      "id": "toc_193",
+      "title": "12.3  自定义版本字符串类——String",
+      "level": 2,
+      "pdf_page": 317,
+      "printed_page": 317,
+      "stage": "04"
+    },
+    {
+      "id": "toc_194",
+      "title": "12.4  趣味程序——“详卷评分”程序之类模板应用",
+      "level": 2,
+      "pdf_page": 322,
+      "printed_page": 322,
+      "stage": "06"
+    },
+    {
+      "id": "toc_195",
+      "title": "第13章  继承与多态性",
+      "level": 1,
+      "pdf_page": 331,
+      "printed_page": 331,
+      "stage": "05"
+    },
+    {
+      "id": "toc_196",
+      "title": "13.1  继承与派生概述",
+      "level": 2,
+      "pdf_page": 331,
+      "printed_page": 331,
+      "stage": "05"
+    },
+    {
+      "id": "toc_197",
+      "title": "13.1.1  抽象与具体",
+      "level": 3,
+      "pdf_page": 331,
+      "printed_page": 331,
+      "stage": "05"
+    },
+    {
+      "id": "toc_198",
+      "title": "13.1.2  组合与继承",
+      "level": 3,
+      "pdf_page": 332,
+      "printed_page": 332,
+      "stage": "05"
+    },
+    {
+      "id": "toc_199",
+      "title": "13.1.3  派生类成员的访问属性",
+      "level": 3,
+      "pdf_page": 338,
+      "printed_page": 338,
+      "stage": "05"
+    },
+    {
+      "id": "toc_200",
+      "title": "13.2  派生对象的构造",
+      "level": 2,
+      "pdf_page": 338,
+      "printed_page": 338,
+      "stage": "05"
+    },
+    {
+      "id": "toc_201",
+      "title": "13.2.1  派生对象的构造与析构",
+      "level": 3,
+      "pdf_page": 338,
+      "printed_page": 338,
+      "stage": "05"
+    },
+    {
+      "id": "toc_202",
+      "title": "13.2.2  派生类对象的空间",
+      "level": 3,
+      "pdf_page": 339,
+      "printed_page": 339,
+      "stage": "05"
+    },
+    {
+      "id": "toc_203",
+      "title": "13.2.3  派生类对基类的赋值兼容性",
+      "level": 3,
+      "pdf_page": 340,
+      "printed_page": 340,
+      "stage": "05"
+    },
+    {
+      "id": "toc_204",
+      "title": "13.3  多态性",
+      "level": 2,
+      "pdf_page": 340,
+      "printed_page": 340,
+      "stage": "05"
+    },
+    {
+      "id": "toc_205",
+      "title": "13.3.1  虚函数",
+      "level": 3,
+      "pdf_page": 342,
+      "printed_page": 342,
+      "stage": "05"
+    },
+    {
+      "id": "toc_206",
+      "title": "13.3.2  重载运算符享受多态性",
+      "level": 3,
+      "pdf_page": 345,
+      "printed_page": 345,
+      "stage": "05"
+    },
+    {
+      "id": "toc_207",
+      "title": "13.3.3  虚析构函数",
+      "level": 3,
+      "pdf_page": 345,
+      "printed_page": 345,
+      "stage": "05"
+    },
+    {
+      "id": "toc_208",
+      "title": "13.3.4  纯虚函数与抽象类",
+      "level": 3,
+      "pdf_page": 348,
+      "printed_page": 348,
+      "stage": "05"
+    },
+    {
+      "id": "toc_209",
+      "title": "13.3.5  关于虚函数的说明",
+      "level": 3,
+      "pdf_page": 349,
+      "printed_page": 349,
+      "stage": "05"
+    },
+    {
+      "id": "toc_210",
+      "title": "13.4  多重继承",
+      "level": 2,
+      "pdf_page": 350,
+      "printed_page": 350,
+      "stage": "05"
+    },
+    {
+      "id": "toc_211",
+      "title": "13.4.1  多重继承的一般形式",
+      "level": 3,
+      "pdf_page": 350,
+      "printed_page": 350,
+      "stage": "05"
+    },
+    {
+      "id": "toc_212",
+      "title": "13.4.2  虚加继承",
+      "level": 3,
+      "pdf_page": 351,
+      "printed_page": 351,
+      "stage": "05"
+    },
+    {
+      "id": "toc_213",
+      "title": "13.5  构造顺序",
+      "level": 2,
+      "pdf_page": 353,
+      "printed_page": 353,
+      "stage": "05"
+    },
+    {
+      "id": "toc_214",
+      "title": "第四部分  输入输出流",
+      "level": 1,
+      "pdf_page": 360,
+      "printed_page": 360,
+      "stage": "05"
+    },
+    {
+      "id": "toc_215",
+      "title": "第14章  I/O 流",
+      "level": 1,
+      "pdf_page": 361,
+      "printed_page": 361,
+      "stage": "07"
+    },
+    {
+      "id": "toc_216",
+      "title": "14.1  标准 I/O 流",
+      "level": 2,
+      "pdf_page": 361,
+      "printed_page": 361,
+      "stage": "07"
+    },
+    {
+      "id": "toc_217",
+      "title": "14.1.1  操作系统关于标准 I/O 及其重新定向",
+      "level": 3,
+      "pdf_page": 361,
+      "printed_page": 361,
+      "stage": "07"
+    },
+    {
+      "id": "toc_218",
+      "title": "14.1.2  常用输入流成员函数",
+      "level": 3,
+      "pdf_page": 364,
+      "printed_page": 364,
+      "stage": "07"
+    },
+    {
+      "id": "toc_219",
+      "title": "14.1.3  常用输出流成员函数",
+      "level": 3,
+      "pdf_page": 366,
+      "printed_page": 366,
+      "stage": "07"
+    },
+    {
+      "id": "toc_220",
+      "title": "14.2  文件 I/O 流",
+      "level": 2,
+      "pdf_page": 367,
+      "printed_page": 367,
+      "stage": "07"
+    },
+    {
+      "id": "toc_221",
+      "title": "14.2.1  文本文件",
+      "level": 3,
+      "pdf_page": 368,
+      "printed_page": 368,
+      "stage": "07"
+    },
+    {
+      "id": "toc_222",
+      "title": "14.2.2  二进制文件",
+      "level": 3,
+      "pdf_page": 370,
+      "printed_page": 370,
+      "stage": "07"
+    },
+    {
+      "id": "toc_223",
+      "title": "14.2.3  应用举例",
+      "level": 3,
+      "pdf_page": 373,
+      "printed_page": 373,
+      "stage": "07"
+    },
+    {
+      "id": "toc_224",
+      "title": "14.3  字符串 I/O 流",
+      "level": 2,
+      "pdf_page": 375,
+      "printed_page": 375,
+      "stage": "07"
+    },
+    {
+      "id": "toc_225",
+      "title": "14.3.1  C 语言中的字符串生成与解析",
+      "level": 3,
+      "pdf_page": 375,
+      "printed_page": 375,
+      "stage": "07"
+    },
+    {
+      "id": "toc_226",
+      "title": "14.3.2  C++ 字符串流类",
+      "level": 3,
+      "pdf_page": 376,
+      "printed_page": 376,
+      "stage": "07"
+    },
+    {
+      "id": "toc_227",
+      "title": "14.4  趣味程序——探究文件字节内容",
+      "level": 2,
+      "pdf_page": 377,
+      "printed_page": 377,
+      "stage": "07"
+    },
+    {
+      "id": "toc_228",
+      "title": "第15章  异常处理",
+      "level": 1,
+      "pdf_page": 383,
+      "printed_page": 383,
+      "stage": "07"
+    },
+    {
+      "id": "toc_229",
+      "title": "15.1  异常处理的概念",
+      "level": 2,
+      "pdf_page": 383,
+      "printed_page": 383,
+      "stage": "07"
+    },
+    {
+      "id": "toc_230",
+      "title": "15.2  异常处理的方法",
+      "level": 2,
+      "pdf_page": 383,
+      "printed_page": 383,
+      "stage": "07"
+    },
+    {
+      "id": "toc_231",
+      "title": "15.2.1  抛掷异常",
+      "level": 3,
+      "pdf_page": 383,
+      "printed_page": 383,
+      "stage": "07"
+    },
+    {
+      "id": "toc_232",
+      "title": "15.2.2  固定及捕获处理",
+      "level": 3,
+      "pdf_page": 385,
+      "printed_page": 385,
+      "stage": "07"
+    },
+    {
+      "id": "toc_233",
+      "title": "15.3  趣味程序——正整数算术运算测验程序",
+      "level": 2,
+      "pdf_page": 387,
+      "printed_page": 387,
+      "stage": "07"
+    },
+    {
+      "id": "toc_234",
+      "title": "参考文献",
+      "level": 1,
+      "pdf_page": 396,
+      "printed_page": 396,
+      "stage": "00"
+    },
+    {
+      "id": "toc_235",
+      "title": "附录A  ASCII 字符集",
+      "level": 1,
+      "pdf_page": 397,
+      "printed_page": 397,
+      "stage": "00"
+    },
+    {
+      "id": "toc_236",
+      "title": "附录B  常用库函数参考",
+      "level": 1,
+      "pdf_page": 398,
+      "printed_page": 398,
+      "stage": "00"
+    },
+    {
+      "id": "toc_237",
+      "title": "B.1  C-字符串函数",
+      "level": 1,
+      "pdf_page": 398,
+      "printed_page": 398,
+      "stage": "00"
+    },
+    {
+      "id": "toc_238",
+      "title": "B.2  转换函数",
+      "level": 1,
+      "pdf_page": 399,
+      "printed_page": 399,
+      "stage": "00"
+    },
+    {
+      "id": "toc_239",
+      "title": "B.3  随机数发生器",
+      "level": 1,
+      "pdf_page": 399,
+      "printed_page": 399,
+      "stage": "00"
+    },
+    {
+      "id": "toc_240",
+      "title": "B.4  数学函数",
+      "level": 1,
+      "pdf_page": 400,
+      "printed_page": 400,
+      "stage": "00"
+    },
+    {
+      "id": "toc_241",
+      "title": "前言与原书目录",
+      "level": 1,
+      "pdf_page": 402,
+      "printed_page": null,
+      "stage": "00"
+    },
+    {
+      "id": "toc_242",
+      "title": "前言",
+      "level": 2,
+      "pdf_page": 402,
+      "printed_page": null,
+      "stage": "00"
+    }
+  ]
+}
