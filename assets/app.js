@@ -89,6 +89,8 @@ const app = {
     curriculum: null,
     questions: [],
     questionById: new Map(),
+    digests: new Map(),
+    questionDigestMap: {},
     manuals: [],
     flashcards: [],
     templates: [],
@@ -111,6 +113,7 @@ const app = {
     },
     quizAdvOpen: false,
     quizJumpOpen: false,
+    quizFocusControlsOpen: false,
     quizMode: 'list', // 'list' | 'focus'
     quizStudyMode: localStorage.getItem('oo_quiz_study_mode') || 'practice', // 'practice' | 'recite'
     quizAutoNext: localStorage.getItem('oo_quiz_auto_next') === '1',
@@ -416,47 +419,38 @@ function scrollWorkspaceTop() {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-function buildQuestionPdfContext(qid) {
+function scrollToFocusQuestion() {
+  const topBar = document.getElementById('focusTopBar');
+  if (topBar && app.ui.quizFocusControlsOpen) {
+    topBar.scrollIntoView({ behavior: 'instant', block: 'start' });
+    return;
+  }
+  scrollWorkspaceTop();
+}
+
+function buildQuestionDigestPayload(qid, clickedRef = null) {
   const q = app.data.questionById.get(qid);
   if (!q) return null;
-  const subs = (q.subtopics || []).filter(Boolean);
-  const title = subs.slice(0, 2).join(' · ') || q.cluster_label || q.id;
-  const summary = q.hint2 || q.hint1 || '';
-
-  const kwSet = new Set();
-  // 1. Short subtopics (2..10 chars)
-  subs.forEach((s) => {
-    const clean = String(s).trim();
-    if (clean.length >= 2 && clean.length <= 10) kwSet.add(clean);
-  });
-  // 2. Backtick code tokens in hint2 / hint1 / answer
-  const textPool = `${q.hint2 || ''} ${q.hint1 || ''}`;
-  for (const m of textPool.matchAll(/`([^`\n]{2,18})`/g)) {
-    const tok = m[1].trim();
-    if (tok && !/^[0-9\s]+$/.test(tok)) kwSet.add(tok);
-  }
-  // 3. Common C++ OOP anchor terms present in stem/hint2
-  const hay = `${q.stem_html || ''} ${q.hint2 || ''} ${subs.join(' ')}`;
-  const cppTerms = [
-    'virtual', 'static', 'const', 'friend', 'template', 'operator', 'this',
-    'delete', 'new', 'public', 'private', 'protected',
-    '析构函数', '构造函数', '拷贝构造', '深拷贝', '虚函数', '纯虚函数',
-    '抽象类', '虚析构', '静态成员', '友元', '运算符重载', '初始化列表', '动态联编',
-  ];
-  for (const term of cppTerms) {
-    if (kwSet.size >= 6) break;
-    if (hay.includes(term)) kwSet.add(term);
-  }
+  const did = app.data.questionDigestMap[qid];
+  const digest = did ? app.data.digests.get(did) : null;
+  if (!digest) return null;
 
   const refs = normalizePdfRefs(q.refs);
-  const altSlideRef = refs.find((r) => r.kind === 'slide' || String(r.file || '').includes('/slides/')) || null;
+  const defaultPdfRef = clickedRef ||
+    refs.find((r) => String(r.file || '').includes('/textbook/')) ||
+    refs.find((r) => String(r.file || '').includes('/slides/')) ||
+    refs[0] || null;
+
+  // Build crisp 1-sentence applyTip connecting this digest directly to this question
+  const applyTip = q.hint2 || q.hint1 || '';
 
   return {
     qid: q.id,
-    title,
-    summary,
-    keywords: Array.from(kwSet).slice(0, 6),
-    altSlideRef,
+    digest,
+    applyTip,
+    visualizerId: q.visualizer_id || digest.visualizer_id || null,
+    pdfRefs: refs,
+    defaultPdfRef,
   };
 }
 function showToast(msg) {
@@ -794,6 +788,7 @@ async function loadAllDatasets() {
     ['slides', './data/slides_index.json'],
     ['curriculum', './data/curriculum.json'],
     ['questions', './data/questions.json'],
+    ['digests', './data/digests.json'],
     ['manuals', './data/manuals.json'],
     ['flashcards', './data/flashcards.json'],
     ['templates', './data/templates.json'],
@@ -816,6 +811,10 @@ async function loadAllDatasets() {
       } else if (key === 'questions') {
         app.data.questions = Array.isArray(val) ? val : (val.questions || val.items || []);
         app.data.questionById = new Map(app.data.questions.map((q) => [q.id, q]));
+      } else if (key === 'digests') {
+        const list = Array.isArray(val?.digests) ? val.digests : [];
+        app.data.digests = new Map(list.map((d) => [d.id, d]));
+        app.data.questionDigestMap = val?.question_map || {};
       } else if (key === 'manuals') {
         app.data.manuals = Array.isArray(val) ? val : (val.manuals || val.items || []);
       } else if (key === 'flashcards') {
@@ -1750,7 +1749,8 @@ function renderQuestionCard(q, indexNum) {
     </div>` : ''}
 
     <div class="q-footer">
-      <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+      <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+        ${app.data.questionDigestMap[q.id] ? `<button type="button" class="btn btn-sm btn-digest-cta" data-open-digest="${escHtml(q.id)}" title="右侧分屏直接看本题30秒精炼考点摘录">📖 考点摘录</button>` : ''}
         ${refsHtml || '<span class="muted" style="font-size:0.8em;">暂无原书/原卷页码索引</span>'}
       </div>
       <div>${vizBtn}</div>
@@ -1809,6 +1809,11 @@ function updateSingleQuestionCard(qid) {
 function renderQuizListOnly() {
   const host = document.getElementById('quizListHost');
   if (!host) return;
+  const pane = document.getElementById('pane-quiz');
+  if (pane) {
+    pane.classList.toggle('pane-quiz-focus-compact', app.ui.quizMode === 'focus');
+    pane.classList.toggle('show-focus-controls', app.ui.quizMode === 'focus' && Boolean(app.ui.quizFocusControlsOpen));
+  }
 
   const all = app.data.questions || [];
   const filtered = getFilteredQuestions();
@@ -1897,7 +1902,7 @@ function renderQuizListOnly() {
       : '';
 
     host.innerHTML = `
-      <div class="focus-progress-track" aria-hidden="true">
+      <div class="focus-progress-track" id="focusTopBar" aria-hidden="true">
         <div class="focus-progress-fill" style="width:${pct}%"></div>
       </div>
       <div class="focus-top-bar">
@@ -1907,6 +1912,7 @@ function renderQuizListOnly() {
           <span class="streak-pill ${app.ui.quizSessionStreak < 2 ? 'hidden' : ''}" id="focusStreakPill">连对 ×${app.ui.quizSessionStreak}</span>
         </div>
         <div class="focus-meta-cluster">
+          <button type="button" class="btn btn-sm ${app.ui.quizFocusControlsOpen ? 'btn-primary' : ''}" id="btnToggleFocusControls" title="展开/收起顶部筛选条">筛选</button>
           <label class="pref-toggle" title="客观题答对后 0.65 秒自动跳下一题">
             <input type="checkbox" id="chkAutoNext" ${app.ui.quizAutoNext ? 'checked' : ''}>
             <span>答对自动下题</span>
@@ -2167,7 +2173,7 @@ function scheduleAutoNextIfNeeded() {
     if (app.ui.quizFocusIdx < curLen - 1) {
       app.ui.quizFocusIdx += 1;
       renderQuizListOnly();
-      scrollWorkspaceTop();
+      scrollToFocusQuestion();
     }
   }, 650);
 }
@@ -2437,7 +2443,14 @@ function bindQuizDelegation() {
       return;
     }
 
+    if (e.target.closest('#btnToggleFocusControls')) {
+      app.ui.quizFocusControlsOpen = !app.ui.quizFocusControlsOpen;
+      renderQuizListOnly();
+      if (app.ui.quizFocusControlsOpen) scrollWorkspaceTop();
+      return;
+    }
     if (e.target.closest('#btnFocusBackList')) {
+      app.ui.quizFocusControlsOpen = false;
       triggerInAppBack();
       return;
     }
@@ -2464,7 +2477,7 @@ function bindQuizDelegation() {
       clearTimeout(app.ui.quizAutoNextTimer);
       app.ui.quizFocusIdx = Number(jumpDot.dataset.focusIdx) || 0;
       renderQuizListOnly();
-      scrollWorkspaceTop();
+      scrollToFocusQuestion();
       return;
     }
 
@@ -2473,7 +2486,7 @@ function bindQuizDelegation() {
       if (app.ui.quizFocusIdx > 0) {
         app.ui.quizFocusIdx -= 1;
         renderQuizListOnly();
-        scrollWorkspaceTop();
+        scrollToFocusQuestion();
       }
       return;
     }
@@ -2483,7 +2496,7 @@ function bindQuizDelegation() {
       if (app.ui.quizFocusIdx < len - 1) {
         app.ui.quizFocusIdx += 1;
         renderQuizListOnly();
-        scrollWorkspaceTop();
+        scrollToFocusQuestion();
       }
       return;
     }
@@ -2740,11 +2753,11 @@ function bindQuizDelegation() {
       if (dx < 0 && app.ui.quizFocusIdx < len - 1) {
         app.ui.quizFocusIdx += 1;
         renderQuizListOnly();
-        scrollWorkspaceTop();
+        scrollToFocusQuestion();
       } else if (dx > 0 && app.ui.quizFocusIdx > 0) {
         app.ui.quizFocusIdx -= 1;
         renderQuizListOnly();
-        scrollWorkspaceTop();
+        scrollToFocusQuestion();
       }
     }
   }, { passive: true });
@@ -2772,7 +2785,7 @@ function bindQuizKeyboardShortcuts() {
         clearTimeout(app.ui.quizAutoNextTimer);
         app.ui.quizFocusIdx -= 1;
         renderQuizListOnly();
-        scrollWorkspaceTop();
+        scrollToFocusQuestion();
       }
       return;
     }
@@ -2782,7 +2795,7 @@ function bindQuizKeyboardShortcuts() {
         clearTimeout(app.ui.quizAutoNextTimer);
         app.ui.quizFocusIdx += 1;
         renderQuizListOnly();
-        scrollWorkspaceTop();
+        scrollToFocusQuestion();
       }
       return;
     }
@@ -3630,7 +3643,8 @@ async function boot() {
 
   initPdfDrawer({
     getTextbookToc: () => app.data.toc,
-    getQuestionContext: buildQuestionPdfContext,
+    getQuestionDigest: buildQuestionDigestPayload,
+    mountVisualizer,
     onOpenChange: (isOpen, meta = {}) => {
       const btn = document.getElementById('btnToggleLastPdf');
       if (btn) btn.classList.toggle('btn-primary', isOpen);

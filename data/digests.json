@@ -1,0 +1,1013 @@
+{
+  "total": 36,
+  "digests": [
+    {
+      "id": "d_ref_ptr",
+      "title": "引用与指针的本质区别",
+      "stage": "00",
+      "visualizer_id": "v_ptr_mem",
+      "one_liner": "引用就是已有变量的「永久外号」（声明时必须绑定且终身不可改绑）；指针是存放地址的独立变量，可以为空、可以改指向。",
+      "rules": [
+        "声明引用必须立即初始化：`int &r = a;`，且绑定后不能再改绑别的变量（`r = b` 只是把 `b` 的值赋给 `a`）。",
+        "普通非 `const` 左值引用 `int &` 不能绑定常量或临时表达式（如 `f(5)` 报错）；`const int &` 可以绑定常量与临时值。",
+        "函数形参用 `T &` 可直接修改实参且避免对象拷贝；修改指针本身指向需用指针引用 `T *&p`。"
+      ],
+      "mini_code": "int a = 10, b = 20;\nint &r = a;          // 必须初始化，r 就是 a 的别名\nr = b;               // 修改的是 a 的值（a 变成 20），不是改绑！\nconst int &cr = 5;   // 合法：const 引用可绑定字面量/临时值\n// int &bad = 5;     // 报错：非 const 引用不能绑定右值",
+      "deep_principle": "底层编译器通常把引用实现为「指向锁定不可改的常量指针（T* const）」，每次使用引用时自动解引用。因此引用本身不另开独立对象语义，也不存在「空引用」或「引用的数组」。考试高频陷阱：`void f(int &x)` 调用 `f(5)` 或 `f(a+b)` 必然编译报错，除非形参改为 `const int &x`。",
+      "good_vs_bad": {
+        "good": "void show(const int &x);  // 既可传变量，也可传字面量 5",
+        "bad": "void show(int &x); show(5); // 编译错误：非 const 左值引用不能绑右值",
+        "why": "字面量 5 是右值临时量，修改它毫无意义，C++ 禁止非 const 引用绑定右值。"
+      }
+    },
+    {
+      "id": "d_new_malloc",
+      "title": "new/delete 与 malloc/free 的区别",
+      "stage": "00",
+      "visualizer_id": "v_ptr_mem",
+      "one_liner": "`new/delete` 是 C++ 运算符，会自动调用构造函数和析构函数；`malloc/free` 是 C 库函数，只管原始字节不管构造析构。",
+      "rules": [
+        "`new T` 先分配内存再自动调构造函数；`delete p` 先调析构函数再释放内存。",
+        "`new T[n]` 必须配对 `delete [] p`（漏写 `[]` 会导致除首元素外的对象析构函数不执行，引发资源泄漏）。",
+        "堆上 `new` 出的对象离开作用域**不会自动析构**，必须手动 `delete`；释放后建议置 `p = NULL` 防悬空指针。"
+      ],
+      "mini_code": "A *p1 = new A(10);      // 分配内存 + 调用 A(int) 构造\ndelete p1;              // 调用 ~A() + 释放内存\n\nA *arr = new A[3];      // 调用 3 次默认构造\ndelete [] arr;          // 调用 3 次析构（逆序）+ 释放整块数组",
+      "deep_principle": "对于含指针成员的类对象，如果用 `malloc` 分配内存，构造函数根本不会被调用，内部指针是随机垃圾值；如果用 `free` 释放，析构函数不会被调用，内部堆资源全部泄漏。此外 `new` 直接返回强类型指针，不需要像 `malloc` 那样手动 `sizeof` 和强制类型转换。",
+      "good_vs_bad": {
+        "good": "char *s = new char[n + 1]; ... delete [] s; s = NULL;",
+        "bad": "A *a = (A*)malloc(sizeof(A)); ... free(a); // 不调构造也不调析构",
+        "why": "C++ 类对象必须用 new/delete 管理生命周期，且数组形式必须带 []。"
+      }
+    },
+    {
+      "id": "d_cstr_swap",
+      "title": "C 风格字符串处理与指针/内容交换",
+      "stage": "00",
+      "visualizer_id": "v_ptr_mem",
+      "one_liner": "C 字符串是以 `'\\0'` 结尾的 `char` 数组，长度比 `strlen(s)` 多 1 字节；比较必须用 `strcmp`，拷贝用 `strcpy`，绝不能直接用 `==` 或 `=`。",
+      "rules": [
+        "动态申请 C 字符串空间永远写 `new char[strlen(s) + 1]`，那个 `+1` 是留给结束符 `'\\0'` 的！",
+        "区分两种交换：① 交换两个指针的指向（形参 `const char *&p, const char *&q`）；② 交换两块数组里的字符内容（需 `new char[strlen(a)+1]` 临时缓冲 + 三次 `strcpy` + `delete[]`）。",
+        "字符串比较：`strcmp(a, b) > 0` 表示 `a` 字典序大于 `b`；直接写 `a > b` 比的是两个首地址，完全错误！"
+      ],
+      "mini_code": "// 交换两个 C 字符串的内容\nvoid swapStr(char *a, char *b) {\n    char *tmp = new char[strlen(a) + 1];\n    strcpy(tmp, a);\n    strcpy(a, b);\n    strcpy(b, tmp);\n    delete [] tmp;\n}",
+      "deep_principle": "SHU 历年填空题最爱考「通用 `Swap` 模板 + `char*` 重载」：通用模板 `template<class T> void Swap(T &a, T &b)` 传入两个 `char*` 指针变量时，默认只交换指针指向；若传入两个 `char[]` 字符数组想真正交换里面的字符内容，必须额外写一个非模板重载 `void Swap(char *a, char *b)` 用 `strcpy` 搬运内容。",
+      "good_vs_bad": {
+        "good": "if (strcmp(s1, s2) > 0) ... // 按字符字典序比较",
+        "bad": "if (s1 > s2) ...            // 比较的是内存地址大小！",
+        "why": "数组名和 char* 参与关系运算时比的是指针地址值，不是字符串内容。"
+      }
+    },
+    {
+      "id": "d_default_arg_overload",
+      "title": "默认形参、函数重载与运算符基础",
+      "stage": "00",
+      "visualizer_id": null,
+      "one_liner": "默认参数必须「从右向左连续设置」；函数重载靠「形参个数/类型/顺序」区分，与返回值类型无关。",
+      "rules": [
+        "带默认值的形参必须全部靠右排（如 `void f(int a, int b=1, int c=2)`），中间不能断开，且默认值通常只写在声明处。",
+        "仅返回值不同**不能**构成函数重载；默认参数可能与无参重载产生二义性（`f()` 不知调哪一个）。",
+        "C++ 关系运算符左结合：`1 <= a <= 2` 会先算 `(1 <= a)` 得到 `0` 或 `1`，再和 `2` 比较（恒为 `true`！），正确写法是 `1 <= a && a <= 2`。"
+      ],
+      "mini_code": "void f(int a, int b = 10, int c = 20); // 正确：从右向左连续\n// void g(int a = 1, int b);           // 报错：默认参数右侧有非默认参数\n\nint a = 0;\nbool wrong = (1 <= a <= 2);            // (1<=0)得0，再算(0<=2)得true！\nbool right = (1 <= a && a <= 2);       // false",
+      "deep_principle": "编译器解析函数调用时，先匹配函数名，再按实参个数和类型匹配形参列表，最后才看返回值，因此返回值不参与重载决议。当 `void f(int a=0)` 与 `void f()` 同时存在时，调用 `f()` 触发二义性编译错误。",
+      "good_vs_bad": {
+        "good": "if (a >= 1 && a <= 2) ...",
+        "bad": "if (1 <= a <= 2) ... // 数学连不等式在 C++ 里是致命陷阱",
+        "why": "C++ 中 <= 从左向右依次计算，前一步结果是布尔值 0 或 1。"
+      }
+    },
+    {
+      "id": "d_linked_list_ops",
+      "title": "单向链表结点操作（建表/头插/遍历/释放）",
+      "stage": "00",
+      "visualizer_id": "v_linked_list",
+      "one_liner": "单向链表靠 `head` 指针串起一连串 `Node`，改表头必须传指针引用 `Node *&head`，删表必须「先记 `next` 再 `delete`」。",
+      "rules": [
+        "头插法三步口诀：`p = new Node; p->next = head; head = p;`（若要修改外部 `head`，形参必须是 `Node *&head`）。",
+        "遍历与防崩溃：`for (Node *p = head; p != NULL; p = p->next)`；空表（`head == NULL`）和单节点（`head->next == NULL`）必须先判空。",
+        "释放整条链表 `FreeList()`：`while (head) { Node *p = head; head = head->next; delete p; }`——绝不能先 `delete head` 再取 `head->next`！"
+      ],
+      "mini_code": "void FreeList(Node *&head) {\n    while (head != NULL) {\n        Node *p = head;\n        head = head->next; // 先挪到下一个结点\n        delete p;          // 再释放当前结点\n    }\n}",
+      "deep_principle": "链表大题（如 `LinkList` / `List`）在 SHU 期末几乎年年压轴：如果排序或插入函数开头少了 `if (head == NULL || head->next == NULL) return;`，在空链表上直接执行 `head->next` 会立刻触发空指针解引用段错误崩溃。链表的深拷贝构造与深赋值同样必须逐节点 `new` 出全新副本，绝不能只拷贝 `head` 指针。",
+      "good_vs_bad": {
+        "good": "Node *p = head; head = head->next; delete p;",
+        "bad": "delete head; head = head->next; // 释放后再访问已销毁内存！",
+        "why": "delete 后 head 指向的内存已归还系统，读取 head->next 是未定义行为。"
+      }
+    },
+    {
+      "id": "d_class_obj_basic",
+      "title": "类与对象、class 与 struct 的本质区别",
+      "stage": "01",
+      "visualizer_id": null,
+      "one_liner": "类是设计图纸（不占运行期对象数据内存），对象是盖好的房子（占内存实例）；`class` 默认 `private`，`struct` 默认 `public`。",
+      "rules": [
+        "C++ 中 `struct` 与 `class` **唯一本质区别**就是默认访问权限和默认继承方式：`struct` 默认 `public`，`class` 默认 `private`。",
+        "一个类可以实例化任意多个对象；每个对象有自己独立的非静态数据成员，但**共用同一份成员函数代码**。",
+        "访问控制是「以类为单位」而非以对象为单位：类的成员函数可以直接访问**同类其他对象**的 `private` 成员（如拷贝构造里直接写 `rhs.x`）。"
+      ],
+      "mini_code": "struct S { int x; }; // 默认 public，类外可直接 s.x\nclass  C { int x; }; // 默认 private，类外写 c.x 编译报错\n\nclass A {\n    int v;\npublic:\n    void copyFrom(const A &other) { v = other.v; } // 合法！同类成员函数可访问 other 的 private\n};",
+      "deep_principle": "很多初学者误以为 `private` 是「对象私有」，其实 C++ 的访问控制检查发生在编译期、以「类」为边界。因此 `A::operator=(const A &rhs)` 中直接访问 `rhs.privateMember` 完全合法。此外，C++ 的 `struct` 同样可以有构造函数、析构函数、继承和虚函数。",
+      "good_vs_bad": {
+        "good": "class Box { private: int w; public: int getW() const { return w; } };",
+        "bad": "class Box { int w; }; Box b; b.w = 10; // class 默认 private，类外不可访问",
+        "why": "class 省略访问修饰符时默认为 private，struct 省略时默认为 public。"
+      }
+    },
+    {
+      "id": "d_this_pointer",
+      "title": "this 指针常量与静态/友元无 this",
+      "stage": "01",
+      "visualizer_id": "v_ptr_mem",
+      "one_liner": "每个非静态成员函数都悄悄带了一个隐藏参数 `T * const this`，指向当前调用该函数的对象；`this` 指向锁定，不能改写。",
+      "rules": [
+        "普通成员函数中 `this` 的类型是 `T * const`（指针常量）：可以改 `*this` 的内容，但**绝对不能改 `this` 本身**（如 `this++`、`this = NULL` 均编译报错）。",
+        "常成员函数（末尾带 `const`）中 `this` 的类型是 `const T * const`：既不能改 `this` 指向，也不能改 `*this` 的非静态成员。",
+        "静态成员函数和友元函数**没有 `this` 指针**！因为它们不绑定到某个具体对象。"
+      ],
+      "mini_code": "class Counter {\n    int n;\npublic:\n    Counter& add(int x) {\n        this->n += x;\n        return *this; // 返回当前对象本身，支持链式调用 c.add(1).add(2)\n    }\n};",
+      "deep_principle": "当你写 `obj.add(5)` 时，编译器实际翻译为 `Counter::add(&obj, 5)`，把 `&obj` 塞进了隐藏的 `this` 参数里。这也是为什么链式赋值 `a = b = c` 和连续 `++(++c)` 必须 `return *this;`（返回当前对象的引用）。",
+      "good_vs_bad": {
+        "good": "if (this == &rhs) return *this; // 判断自赋值并返回自身引用",
+        "bad": "this = &rhs; // 编译错误：this 是指针常量，不可重新赋值",
+        "why": "this 是右值/指针常量（T * const），只能读取不能修改其指向。"
+      }
+    },
+    {
+      "id": "d_const_member",
+      "title": "const 成员函数、常对象与静态成员例外",
+      "stage": "01",
+      "visualizer_id": null,
+      "one_liner": "常对象（`const A obj;`）和常引用（`const A &r`）**只能调用末尾带 `const` 的成员函数**，以保证对象状态不被篡改。",
+      "rules": [
+        "常成员函数语法：`int getX() const;`——`const` 写在参数表后面、函数体前面，声明和定义处**都要写**。",
+        "常成员函数不能修改非静态数据成员，也不能调用非常量成员函数；但**可以修改 `static` 静态数据成员**（因为静态成员不属于 `*this`）！",
+        "考试高频简答：如果 `operator<<` 形参是 `const Link &l`，里面调用了 `l.ShowLink()`，那么 `ShowLink` 必须是 `const` 成员函数，否则直接编译报错！"
+      ],
+      "mini_code": "class Demo {\n    int x;\n    static int cnt;\npublic:\n    void print() const {\n        // x = 1;  // 报错：const 成员函数不能修改非静态成员\n        cnt++;     // 合法！static 成员不属于 *this\n    }\n};",
+      "deep_principle": "常对象的地址类型是 `const T*`，传递给非 `const` 成员函数（期望 `T* const this`）时会丢弃底层 `const` 限定，被编译器直接拒绝。因此凡是「只读不改」的成员函数（如 `Print`/`Show`/`Get`/`Display`）以及传给 `operator<<` 的辅助函数，都应该加上末尾 `const`。",
+      "good_vs_bad": {
+        "good": "void Show() const { cout << x; } // 常对象和普通对象都能调",
+        "bad": "void Show() { cout << x; } // const A a; a.Show(); 编译报错！",
+        "why": "const 对象/const 引用只能调用带 const 修饰的成员函数。"
+      }
+    },
+    {
+      "id": "d_sizeof_space",
+      "title": "对象基本空间、资源空间与 sizeof 规则",
+      "stage": "01",
+      "visualizer_id": "v_ptr_mem",
+      "one_liner": "`sizeof(obj)` 只算对象本身的「基本空间」（非静态数据成员 + 虚表指针 `vptr`），绝不算堆区资源空间、静态成员和普通成员函数。",
+      "rules": [
+        "**计入 `sizeof`**：非静态数据成员（含继承自基类的 `private` 成员）+ 内存对齐填充 + 虚函数表指针 `vptr`（类含虚函数时多 1 个指针大小）。",
+        "**不计入 `sizeof`**：`static` 静态数据成员（存在静态区）、所有成员函数代码（存在代码区）、指针成员在堆上 `new` 出来的「资源空间」。",
+        "空类（无任何数据成员）的 `sizeof` 不是 0，而是 **1 字节**（用于保证每个对象有唯一内存地址）。"
+      ],
+      "mini_code": "class MyStr {\n    char *p;        // 占 1 个指针大小（基本空间）\n    static int cnt; // 不占对象空间！\npublic:\n    MyStr() { p = new char[1000]; } // 这 1000 字节在堆上（资源空间），不算入 sizeof！\n};\n// sizeof(MyStr) == sizeof(char*)，绝不是 1000！",
+      "deep_principle": "李青教材专门区分「基本空间」与「资源空间」：对象本身占据的栈/对象内存叫基本空间（`sizeof` 测的就是它）；对象内部指针通过 `new` 申请的堆内存叫资源空间。深拷贝要拷贝的就是资源空间，析构函数要释放的也是资源空间。",
+      "good_vs_bad": {
+        "good": "sizeof(Derived) 包含基类所有非静态成员（含 private）+ 派生类新增成员",
+        "bad": "认为 sizeof 会把 static 成员或 new 出来的堆数组也算进去",
+        "why": "sizeof 是编译期运算符，只计算类布局里的非静态数据成员与 vptr。"
+      }
+    },
+    {
+      "id": "d_init_list",
+      "title": "冒号初始化列表（const/引用/无默认构造必用）",
+      "stage": "01",
+      "visualizer_id": "v_lifecycle",
+      "one_liner": "有些成员必须在对象诞生那一瞬间就初始化（不能进函数体后再赋值），必须写在构造函数的冒号初始化列表里。",
+      "rules": [
+        "**3 种必须用初始化列表的情况**：① `const` 数据成员；② 引用 `&` 数据成员；③ 没有默认构造函数的成员对象或基类。",
+        "初始化顺序**严格按类中成员声明顺序**执行，而不是按冒号列表里的书写顺序！",
+        "用初始化列表直接构造对象成员只调 1 次构造；若放进构造函数体里赋值，会先默认构造再赋值（多一次开销且无默认构造会报错）。"
+      ],
+      "mini_code": "class Student {\n    const int id;   // const 成员\n    int &scoreRef;  // 引用成员\npublic:\n    // 必须用冒号初始化列表！\n    Student(int i, int &s) : id(i), scoreRef(s) {}\n};",
+      "deep_principle": "进入构造函数 `{ ... }` 大括号之前，编译器就已经完成了所有基类和成员对象的构造；大括号内部执行的已经不是「初始化」而是「赋值」。因此 `const` 和引用成员若不写在冒号列表里，在进入函数体前就已经编译报错。",
+      "good_vs_bad": {
+        "good": "Box(int x) : limit(x) {} // 初始化 const 成员 limit",
+        "bad": "Box(int x) { limit = x; } // 编译报错：不能对 const 成员赋值",
+        "why": "const 与引用成员必须在进入构造函数体之前通过初始化列表完成初始化。"
+      }
+    },
+    {
+      "id": "d_default_ctor",
+      "title": "默认构造函数的自动生成条件",
+      "stage": "02",
+      "visualizer_id": "v_lifecycle",
+      "one_liner": "默认构造函数就是「不需要传参就能调的构造函数」（无参构造或全缺省构造）；一旦你手写了任何构造函数，编译器就不再送你默认构造。",
+      "rules": [
+        "**生成条件**：仅当类**未显式定义任何构造函数**时，编译器才自动合成一个无参默认构造函数。",
+        "全缺省参数的构造函数（如 `A(int x = 0, int y = 0)`）也算默认构造函数，因此**不能再同时写一个无参 `A()`**，否则 `A obj;` 报二义性。",
+        "编译器合成的默认构造对 `int/double/指针` 等内置类型**不做初始化**（值是随机垃圾），但会调用类类型成员对象的默认构造函数。"
+      ],
+      "mini_code": "class A {\npublic:\n    A(int x) {} // 手写了带参构造 -> 编译器不再生成 A()\n};\n// A a;       // 报错！没有可用的默认构造函数\n// A arr[3];  // 报错！对象数组默认需要调用默认构造",
+      "deep_principle": "这是判断/选择题最高频陷阱之一：题目常问「每个类如果没写无参构造，系统都会自动生成一个默认构造（×）」——错在只要你写了带参构造（哪怕只写了拷贝构造），编译器就不会再合成默认构造！另外，说「默认构造创建对象时所有成员值都不可预知（×）」也不对，因为类类型成员会调用它自己的默认构造，其值是确定的。",
+      "good_vs_bad": {
+        "good": "Point(int x = 0, int y = 0) : _x(x), _y(y) {} // 兼顾无参与带参",
+        "bad": "同时写 Point() {} 和 Point(int x=0, int y=0) {} // 调用 Point p; 二义性报错",
+        "why": "无参构造和全默认参数构造在无参调用时无法区分。"
+      }
+    },
+    {
+      "id": "d_dtor_unique",
+      "title": "析构函数的唯一性与显式调用",
+      "stage": "02",
+      "visualizer_id": "v_lifecycle",
+      "one_liner": "析构函数签名固定为 `~类名()`：无返回值、无参数、不能重载，一个类最多只能有**唯一一个**析构函数。",
+      "rules": [
+        "因为不能带任何形参，析构函数**绝对不能重载**（对比：构造函数可以带不同参数，可以重载多个）。",
+        "如果类未显式定义析构函数，编译器会自动合成一个空函数体的默认析构函数。",
+        "可以显式调用析构函数（如 `obj.~A();`），但它**只执行清理函数体代码，并不释放对象本身占用的栈/堆内存**；对象退出作用域时仍会再次自动调用析构（慎用防重复释放）。"
+      ],
+      "mini_code": "class Box {\n    int *p;\npublic:\n    Box() : p(new int(1)) {}\n    ~Box() { delete p; } // 唯一析构：无参、无返回、不可重载\n};",
+      "deep_principle": "对象生命周期结束时由编译器自动调用析构函数，无需也不能传递参数。如果类里有动态内存（`new`）、文件句柄等外部资源，就必须手写析构函数释放；若是基类且会被多态 `delete`，还必须加上 `virtual`（虚析构）。",
+      "good_vs_bad": {
+        "good": "virtual ~Base() { delete [] data; }",
+        "bad": "void ~Base(int mode); // 报错：析构函数既不能有返回类型也不能有参数",
+        "why": "C++ 语法规定析构函数无返回类型（连 void 都不能写）且形参表必须为空。"
+      }
+    },
+    {
+      "id": "d_lifecycle_order",
+      "title": "对象生存期、构造与析构顺序（LIFO）",
+      "stage": "02",
+      "visualizer_id": "v_lifecycle",
+      "one_liner": "栈上局部对象遵循「先构造后析构（后进先出 LIFO）」；全局与静态对象在 `main()` 结束后才按逆序析构；堆对象必须手动 `delete`。",
+      "rules": [
+        "**全局对象**在 `main()` 之前构造，程序结束时最后析构；**局部 `static` 对象**在首次执行到定义语句时构造一次，程序结束时析构。",
+        "**局部自动对象**按代码声明顺序依次构造，退出所在 `{}` 作用域时严格**逆序析构**。",
+        "**堆对象（`new`）**不会随作用域结束自动析构，直到执行 `delete` 才调用析构函数（若忘了 `delete`，则永不析构并内存泄漏）。"
+      ],
+      "mini_code": "A g(0);                 // 1. main 之前构造\nint main() {\n    A a(1), b(2);       // 2. 先构造 a，再构造 b\n    A *p = new A(3);    // 3. 堆上构造\n    delete p;           // 4. 立刻析构 3\n}                       // 5. 逆序析构 b(2) -> a(1)，程序退出再析构 g(0)",
+      "deep_principle": "读程序写结果大题（如 `Test` / `Point` 轨迹题）的核心秘诀就是画一张「构造/析构栈」：每看到按值传参 `f(a)` 就多一次拷贝构造 + 函数结束时多一次析构；看到局部块 `{ A tmp; }` 就在 `}` 处立刻析构 `tmp`；看到 `static A s;` 就记住它只构造 1 次且活到 `main()` 彻底结束之后。",
+      "good_vs_bad": {
+        "good": "按作用域层级画 LIFO 栈：进块压栈构造，出块弹栈析构",
+        "bad": "把堆对象当局部对象在 } 处写出析构，或漏掉按值传参产生的临时副本析构",
+        "why": "堆对象只在 delete 时析构；按值传参形参在被调函数返回时析构。"
+      }
+    },
+    {
+      "id": "d_obj_array",
+      "title": "对象数组的构造次数与初始化",
+      "stage": "02",
+      "visualizer_id": "v_lifecycle",
+      "one_liner": "对象数组有几个元素，就会依次调用**几次**构造函数；未显式提供初值的元素自动调用默认构造函数。",
+      "rules": [
+        "`A arr[3];` 或 `new A[3]` 都会对下标 `0, 1, 2` 依次调用 3 次默认构造函数；析构时按 `2, 1, 0` 逆序析构 3 次。",
+        "花括号部分初始化：`A arr[4] = { A(1), A(2), arr[0] };`——`arr[0], arr[1]` 调带参构造，`arr[2]` 用已有对象初始化调**拷贝构造**，`arr[3]` 调默认构造！",
+        "指针数组 `A *p[3];` 只是 3 个指针，**一次构造函数都不调用**！"
+      ],
+      "mini_code": "A a[3];                 // 调 3 次默认构造\nA *p[3];                // 0 次构造！（只是 3 个未初始化的指针）\nA b[3] = { A(1), a[0] };// b[0]带参构造, b[1]拷贝构造, b[2]默认构造",
+      "deep_principle": "这是 SHU 真题经典套路（如 2010-2011 `Student s[4]`）：如果数组元素初始化表里写了一个已存在对象（如 `s[0]`），对应元素调用的是**拷贝构造函数**，如果类里用了静态计数器且没写拷贝构造，计数器就会漏加导致全盘算错！",
+      "good_vs_bad": {
+        "good": "区分 A a[3]（3 个对象，3 次构造）与 A *p[3]（3 个指针，0 次构造）",
+        "bad": "误以为 A *p[3] 也会调用 3 次构造函数",
+        "why": "指针数组元素是指针变量而非类对象，只有 new A 才会真正创建对象。"
+      }
+    },
+    {
+      "id": "d_copy_vs_assign",
+      "title": "拷贝构造函数时机 vs 赋值运算符 operator=",
+      "stage": "02",
+      "visualizer_id": "v_deep_copy",
+      "one_liner": "用旧对象**诞生**新对象调用「拷贝构造函数」；两个**早已存在**的对象之间写 `b = a;` 调用「赋值运算符 `operator=`」。",
+      "rules": [
+        "**触发拷贝构造的 3 种场景**：① 声明初始化 `A b(a);` 或 `A b = a;`；② 对象**按值传参**给函数；③ 函数**按值返回**对象。",
+        "**触发 `operator=` 的场景**：`b` 之前已经构造好了，后面再执行 `b = a;`。",
+        "拷贝构造函数形参必须是**本类常引用 `const A &rhs`**——若写成按值传参 `A(A rhs)` 会无限递归调用拷贝构造，直接编译报错！"
+      ],
+      "mini_code": "A a(10);\nA b = a;   // 注意！这是声明初始化，调用【拷贝构造函数】！\nA c;\nc = a;     // c 早就存在了，这里调用【赋值运算符 operator=】！",
+      "deep_principle": "千万别被 `A b = a;` 里的等号骗了！只要前面带了类型名 `A`，就说明 `b` 是刚刚诞生的新对象，执行的是初始化（拷贝构造），和 `A b(a);` 完全等价。只有不带类型名、对已存在对象重新赋值的 `c = a;` 才调用 `operator=`。",
+      "good_vs_bad": {
+        "good": "A(const A &rhs); // 拷贝构造形参必须用引用，防无限递归",
+        "bad": "把 A b = a; 误判为调用赋值运算符 operator=",
+        "why": "带类型声明的 = 是拷贝初始化，调用拷贝构造函数。"
+      }
+    },
+    {
+      "id": "d_deep_copy_rule3",
+      "title": "深浅拷贝与三法则（Rule of Three）",
+      "stage": "02",
+      "visualizer_id": "v_deep_copy",
+      "one_liner": "只要类里有指针指向 `new` 出的堆内存，就必须成套手写「深拷贝构造 + 析构 + 深赋值运算符（含自赋值检测）」，否则必然二次释放崩溃！",
+      "rules": [
+        "**浅拷贝灾难**：默认拷贝/赋值只复制指针地址，导致两个对象的指针指向同一块堆内存；析构时同一块内存被 `delete` 两次（Double Free 崩溃）！",
+        "**深赋值四步法**（背熟默写）：① `if (this == &rhs) return *this;` ② 释放旧内存 `delete [] p;` ③ 重新 `new` 并拷贝数据 ④ `return *this;`。",
+        "**防野指针铁律**：构造函数和拷贝构造函数开头务必先把指针成员置 `NULL`（尤其当拷贝构造内部复用 `*this = rhs;` 时，不置 `NULL` 会对随机垃圾地址 `delete[]` 崩溃！）。"
+      ],
+      "mini_code": "MyStr& operator=(const MyStr &rhs) {\n    if (this == &rhs) return *this;       // 1. 防止自赋值 a = a 把自己删了\n    delete [] str;                        // 2. 释放原有堆内存防泄漏\n    str = new char[strlen(rhs.str) + 1];  // 3. 重新申请独立空间\n    strcpy(str, rhs.str);                 // 4. 逐字节深拷贝\n    return *this;                         // 5. 返回引用支持连等 a = b = c\n}",
+      "deep_principle": "SHU 期末 15–20 分编程大题（如 `MyString`、`Vector`、`Matrix`、`LinkList`、`Student`、`CAT`）的核心骨架就是这三法则。简答题也常考两个灵魂追问：① 为什么要写 `if (this == &rhs)`？（不写则 `a = a` 时第 2 步就把自己的数据删光了）；② 为什么拷贝构造调 `*this = rhs;` 前要把指针先置 `NULL`？（未初始化指针含随机值，进 `operator=` 执行 `delete[]` 会立刻崩溃）。",
+      "good_vs_bad": {
+        "good": "MyStr(const MyStr &s) : str(NULL) { *this = s; } // 先置 NULL 再复用深赋值",
+        "bad": "MyStr(const MyStr &s) { *this = s; } // str 是野指针，operator= 里 delete[] 直接崩！",
+        "why": "未初始化的指针成员不是 NULL，直接 delete[] 野指针会导致程序崩溃。"
+      }
+    },
+    {
+      "id": "d_convert_ctor",
+      "title": "转换构造函数与隐式类型转换",
+      "stage": "02",
+      "visualizer_id": null,
+      "one_liner": "只有一个参数（或其余参数都有默认值）的构造函数，能自动把其他类型悄悄转换成当前类对象，叫做「转换构造函数」。",
+      "rules": [
+        "例如 `Complex(double r = 0, double i = 0)` 可以把 `double`（如 `3.5`）自动隐式转成 `Complex(3.5, 0)`。",
+        "正因如此，把 `operator+` 写成**友元函数** `friend Complex operator+(const Complex &a, const Complex &b)` 时，`3.5 + c1` 和 `c1 + 3.5` 都能靠转换构造自动编译通过！",
+        "若不想让编译器偷偷做隐式转换，可在单参构造函数前加 `explicit` 关键字。"
+      ],
+      "mini_code": "class Complex {\npublic:\n    Complex(double r = 0, double i = 0) : re(r), im(i) {}\n    friend Complex operator+(const Complex &a, const Complex &b);\n};\nComplex c(1, 2);\nComplex r = 3.5 + c; // 3.5 经转换构造变成临时 Complex(3.5, 0)，再相加！",
+      "deep_principle": "读程序题常出现 `c = 5;` 或 `c + 2.5`：编译器发现右边是 `int/double` 而左边需要 `Complex`，就会自动调用转换构造创建一个临时 `Complex` 对象，用完后在分号处立刻析构该临时对象！",
+      "good_vs_bad": {
+        "good": "识别 c = 5; 触发：转换构造临时对象 -> operator= 赋值 -> 临时对象析构",
+        "bad": "漏看隐式转换构造和临时对象的析构输出",
+        "why": "单参/全默认参数构造不仅能显式建对象，还会在表达式中隐式造临时对象。"
+      }
+    },
+    {
+      "id": "d_static_data",
+      "title": "静态数据成员（共享计数与类外初始化）",
+      "stage": "03",
+      "visualizer_id": "v_lifecycle",
+      "one_liner": "`static` 数据成员属于整个类而非某个对象，所有对象共用同一份变量，在 `main()` 之前创建、**必须在类外初始化**。",
+      "rules": [
+        "类内只是声明：`static int count;`；必须在类外写 `int Student::count = 0;`（注意类外**不写 `static`**，且即使它是 `private` 也能在类外这样初始化）。",
+        "不占任何单个对象的内存，**不计入 `sizeof(obj)`**；即使尚未创建任何对象，静态成员也已经存在。",
+        "对象计数大题陷阱：每次构造、**拷贝构造**都要 `count++`，每次析构都要 `count--`；如果漏写拷贝构造，按值传参或数组拷贝时计数就会少加、析构时却多减！"
+      ],
+      "mini_code": "class Student {\n    static int count;         // 类内声明\npublic:\n    Student() { count++; }\n    Student(const Student&) { count++; } // 别漏！拷贝构造也要计数\n    ~Student() { count--; }\n};\nint Student::count = 0;       // 类外定义并初始化（不加 static）",
+      "deep_principle": "SHU 真题（如 2010-2011 `Student`、2019-2020 `MIDI::NumObjs`）高频结合「静态计数器 + 拷贝构造」出简答和读码题：全局只有一份计数器，用来统计当前存活对象数（比如 `MIDI` 设备在 `NumObjs==0` 时打开、最后一个对象析构归 0 时才关闭设备）。",
+      "good_vs_bad": {
+        "good": "int Student::count = 0; // 类外定义，不带 static 关键字",
+        "bad": "static int Student::count = 0; // 类外重复写 static 编译报错",
+        "why": "static 关键字只写在类内声明处，类外定义必须省略。"
+      }
+    },
+    {
+      "id": "d_static_func",
+      "title": "静态成员函数（无 this 指针与类名调用）",
+      "stage": "03",
+      "visualizer_id": null,
+      "one_liner": "静态成员函数属于整个类，没有 `this` 指针，无需创建对象即可用 `类名::函数名()` 直接调用，但**不能直接访问非静态成员**。",
+      "rules": [
+        "调用方式：`Student::Show()`（推荐，零对象时也能调）或 `s.Show()`。",
+        "因为没有 `this` 指针，静态成员函数里只能直接访问本类的 `static` 数据成员和其他 `static` 成员函数。",
+        "静态成员函数**不能**声明为 `const`（末尾不能加 `const`，因为没有 `this` 可修饰），也**不能**声明为 `virtual`。"
+      ],
+      "mini_code": "class Student {\n    int score;\n    static int count;\npublic:\n    static int getCount() {\n        // return score; // 报错！无 this 指针，不知访问哪个对象的 score\n        return count;    // 合法：访问静态成员\n    }\n};\nint n = Student::getCount(); // 没创建对象也能调",
+      "deep_principle": "静态成员函数若实在需要访问某个对象的非静态成员，必须通过参数把那个对象的引用或指针显式传进来（例如 `static void show(const Student &s) { cout << s.score; }`）。",
+      "good_vs_bad": {
+        "good": "Student::Show(cout); // 0 个对象时也能合法调用静态成员函数",
+        "bad": "static void Show() const; // 报错：静态成员函数无 this，不能加 const",
+        "why": "const 成员函数修饰的是隐含的 this 指针，而静态成员函数根本没有 this。"
+      }
+    },
+    {
+      "id": "d_friend",
+      "title": "友元函数与友元类（单向、不传递、不继承）",
+      "stage": "03",
+      "visualizer_id": null,
+      "one_liner": "友元是类开的一扇「后门」：允许外部函数或另一个类直接访问本类的 `private` 和 `protected` 成员，但友元**不是**本类的成员函数。",
+      "rules": [
+        "友元函数**不是成员函数**，没有 `this` 指针，也不受 `public/protected/private` 声明位置影响（写在类里哪一区效果完全一样）。",
+        "**三大特性铁律**：① **单向性**（A 是 B 的友元 ≠ B 是 A 的友元）；② **不可传递**（A→B 且 B→C ≠ A→C）；③ **不可继承**（基类的友元不会自动成为派生类的友元）。",
+        "最常见用途：重载流运算符 `<<`/`>>`、对称双目运算符（如 `Complex +`），以及链表结点类声明 `friend class LinkList;` 让链表类直接操作结点的私有 `next` 指针。"
+      ],
+      "mini_code": "class Node {\n    int data;\n    Node *next;\n    friend class LinkList; // 授权 LinkList 访问 Node 的私有成员\n};\n// 注意：Node 不能反过来访问 LinkList 的私有成员（单向）！",
+      "deep_principle": "友元打破了严格封装以换取效率与语法自然性（如 `cout << obj`）。判断题常考「友元函数可以访问类的私有成员，所以它是类的成员函数（×）」以及「友元关系可以传递/继承（×）」，全部直接判错。",
+      "good_vs_bad": {
+        "good": "friend ostream& operator<<(ostream &out, const Box &b);",
+        "bad": "在友元函数内部直接写 this->x // 报错：友元不是成员函数，没有 this",
+        "why": "友元函数是外部普通函数，必须通过形参对象 b.x 来访问成员。"
+      }
+    },
+    {
+      "id": "d_op_rules",
+      "title": "运算符重载「4 不变」与「5 禁止」",
+      "stage": "04",
+      "visualizer_id": "v_op_overload",
+      "one_liner": "运算符重载只能为已有运算符赋予新含义，严守「4 不变」（个数/优先级/结合性/语法结构）和「5 禁止」（`.` `.*` `::` `?:` `sizeof`）。",
+      "rules": [
+        "**4 不变**：不能改变操作数个数、不能改变优先级、不能改变结合性、不能创造 C++ 原来没有的新符号（如 `**`）。",
+        "**5 个绝对不能重载的运算符**：`.`（成员访问）、`.*`（成员指针）、`::`（作用域）、`?:`（三目条件）、`sizeof`。",
+        "**必须作为成员函数重载的 4 个**：`=`（赋值）、`[]`（下标）、`()`（函数调用）、`->`（指针访问）——绝不能写成友元！",
+        "至少要有一个操作数是自定义类/枚举类型（不能重定义两个 `int` 相加的含义）。"
+      ],
+      "mini_code": "// 不能重载： .   .*   ::   ?:   sizeof\n// 必须成员： =   []   ()   ->\n// 推荐友元： <<  >>  以及需要左操作数隐式转换的 + - * == <",
+      "deep_principle": "这是 SHU 判断/选择题考频最高的纯记忆送分点（历年出现 10+ 次）。把「5 禁止（点、点星、双冒号、问冒、sizeof）」和「4 必须成员（等、方、圆、箭头）」背死，遇到相关判断/选择题 3 秒拿满分。",
+      "good_vs_bad": {
+        "good": "char& operator[](int idx); // [] 必须写成类的成员函数",
+        "bad": "friend char& operator[](MyStr &s, int idx); // 报错：[] 不能作友元",
+        "why": "C++ 语法硬性规定 =、[]、()、-> 只能以非静态成员函数形式重载。"
+      }
+    },
+    {
+      "id": "d_op_stream",
+      "title": "流运算符 << 和 >> 重载（为何必须作友元）",
+      "stage": "04",
+      "visualizer_id": "v_op_overload",
+      "one_liner": "`cout << obj` 的左操作数是 `ostream` 而不是本类对象，所以我们没法修改标准库 `ostream` 类，只能把 `operator<<` 写成**友元函数**！",
+      "rules": [
+        "**固定背诵签名**：`friend ostream& operator<<(ostream &out, const T &obj);` 和 `friend istream& operator>>(istream &in, T &obj);`。",
+        "流对象必须**按引用传参且按引用返回**（`ostream &out` 并 `return out;`），原因：① 流对象禁止拷贝；② 返回引用才能支持连续输出 `cout << a << b << endl;`。",
+        "输出时 `obj` 加 `const`（允许输出临时对象和常对象）；输入 `>>` 时 `obj` **不能加 `const`**（因为要往里写数据）。"
+      ],
+      "mini_code": "friend ostream& operator<<(ostream &out, const Complex &c) {\n    out << c.re << \"+\" << c.im << \"i\";\n    return out; // 必须返回 out 引用，支持连续 <<\n}",
+      "deep_principle": "简答题经典原题：「为什么 `operator<<` 不能定义为成员函数而要定义为友元函数？」标准满分回答只需两句话：① `operator<<` 是双目运算符，作为成员函数时左操作数必须是本类对象（会变成 `obj << cout`，违背习惯）；② 其左操作数是标准库 `ostream` 对象且需要访问本类私有成员，故声明为本类的友元函数。",
+      "good_vs_bad": {
+        "good": "friend ostream& operator<<(ostream &out, const RMB &r);",
+        "bad": "ostream operator<<(ostream out, RMB r); // 报错：ostream 不可值传递/值返回",
+        "why": "iostream 流对象禁用了拷贝构造函数，参数和返回值都必须是引用。"
+      }
+    },
+    {
+      "id": "d_op_inc_dec",
+      "title": "前置 ++ 与后置 ++(int) 重载及左值区别",
+      "stage": "04",
+      "visualizer_id": "v_op_overload",
+      "one_liner": "前置 `++obj` 无参数、先自增、**返回 `*this` 引用**（可作左值、可连写 `++(++c)`）；后置 `obj++` 带哑元 `int`、先保存旧副本再自增、**按值返回旧副本**（不可作左值）。",
+      "rules": [
+        "**前置 `++`**：`T& operator++() { ++val; return *this; }`——无参、返回引用，所以 `++(++c)` 对同一个 `c` 连续加两次！",
+        "**后置 `++`**：`T operator++(int) { T old(*this); ++val; return old; }`——多一个占位哑元 `int`，返回局部旧值副本（绝不能返回局部变量的引用！）。",
+        "**左值高频简答**：前置 `++` 返回对象本身引用，可作左值（如 `++a = 10`）；后置 `++` 返回临时对象（右值），**不能作左值**！"
+      ],
+      "mini_code": "RMB& operator++() {         // 前置 ++r\n    fen++;\n    return *this;           // 返回自身引用（左值）\n}\nRMB operator++(int) {       // 后置 r++（int 仅作区分占位）\n    RMB old(*this);         // 先保存旧值\n    fen++;\n    return old;             // 按值返回旧副本（右值）\n}",
+      "deep_principle": "读程序题（如 `RMB` / `Date` / `Time` / `Complex`）最爱连写 `cout << ++(++c)` 与 `cout << c++`：前置版本先改自身再输出新值，且链式调用全部作用在原对象上；后置版本表达式的值是「加之前的旧值」，但对象本身已经悄悄加 1 了，下一行输出就会看到加 1 后的结果！",
+      "good_vs_bad": {
+        "good": "T operator++(int) { T tmp(*this); ++(*this); return tmp; }",
+        "bad": "T& operator++(int) { T tmp(*this); ... return tmp; } // 返回局部变量引用=悬空引用！",
+        "why": "tmp 在函数返回时就被销毁，后置自增必须按值返回 T 而非 T&。"
+      }
+    },
+    {
+      "id": "d_op_binary_cast",
+      "title": "双目运算符、下标 [] 与类型转换运算符",
+      "stage": "04",
+      "visualizer_id": "v_op_overload",
+      "one_liner": "双目 `+ - *` 优先友元且按值返回新对象；复合赋值 `+=` 和 `[]` 作成员并返回引用；类型转换运算符 `operator double()` 无返回类型。",
+      "rules": [
+        "**成员 vs 友元参数个数**：成员函数少 1 个参数（左操作数由 `this` 承担）；友元函数写满 2 个参数。若要支持 `10 + c` 这种常量在左边的混合运算，必须用**友元**。",
+        "**下标 `operator[]`**：返回元素引用 `T&`（才能写 `a[i] = 5` 作为左值）；二维矩阵 `a[i][j]` 的本质是 `a.operator[](i)` 返回第 `i` 行首地址 `T*`，再用原生 `[j]` 取列！",
+        "**类型转换运算符**：`operator double() const { return ...; }`——**函数名前不写返回类型**，无形参，用来把本类对象隐式转成目标类型（如 `RMB` 转 `double`）。"
+      ],
+      "mini_code": "class Vector {\n    double *x;\npublic:\n    double& operator[](int i) { return x[i]; } // 返回引用支持 v[i] = 3.14\n    operator double() const { return x[0]; }   // 类型转换：无返回类型、无参数\n};",
+      "deep_principle": "2020-2021 和 2021-2022 真题连续考到「类型转换运算符」（如 `operator double()`、`operator string()`、`RMB(r - RMB(u1))`）：当两个不同类对象相减或比较时，如果没重载跨类运算符，编译器会尝试把两边都通过类型转换运算符转成 `double` 或基类 `RMB` 来计算，读码时务必顺着转换链一步步追踪！",
+      "good_vs_bad": {
+        "good": "operator double() const { return yuan + jiao*0.1 + fen*0.01; }",
+        "bad": "double operator double() const; // 报错：类型转换函数不能写返回类型",
+        "why": "目标类型已经写在 operator 后面，C++ 禁止在前面重复写返回类型。"
+      }
+    },
+    {
+      "id": "d_inherit_private",
+      "title": "派生类继承基类私有成员 vs 访问权限",
+      "stage": "05",
+      "visualizer_id": "v_vtable",
+      "one_liner": "派生类**完整继承了**基类的所有非静态数据成员（包括 `private` 成员，且占派生类内存），只是**不能直接访问**基类的 `private` 成员！",
+      "rules": [
+        "**必考区分**：「继承（内存里有）」≠「直接访问（语法上能直接写名字）」。基类 `private` 成员在派生类对象里真实存在，必须通过基类的 `public/protected` 接口间接访问。",
+        "**3 种不继承的函数**：构造函数、析构函数、赋值运算符 `operator=` 都**不会**被派生类继承。",
+        "**三种继承权限口诀**：`public` 继承保持 `public/protected` 不变；`protected` 继承把基类 `public` 降级为 `protected`；`private` 继承把基类 `public/protected` 全降为 `private`；基类 `private` 在任何继承下在派生类中都不可直接访问。"
+      ],
+      "mini_code": "class Base {\n    int secret;         // 派生类对象内存里有它！但不能直接写 secret\nprotected:\n    int getSecret() const { return secret; }\n};\nclass Derived : public Base {\n    void f() { int x = getSecret(); } // 正确：通过基类接口间接访问\n};",
+      "deep_principle": "这是 SHU 历年真题出镜率第 1 的判断题考点（出现 15+ 次！）。只要题目说「派生类不继承基类的私有成员」→ 直接判 **×**；只要说「派生类继承了基类的私有成员，但不能直接访问」→ 直接判 **√**！",
+      "good_vs_bad": {
+        "good": "基类 private 成员：会被继承（占 sizeof）、但派生类不可直接访问",
+        "bad": "误以为 private 成员不被派生类继承",
+        "why": "否则派生类调用基类 public 成员函数时，基类函数根本找不到自己的数据！"
+      }
+    },
+    {
+      "id": "d_inherit_ctor_order",
+      "title": "派生类的构造顺序与逆序析构",
+      "stage": "05",
+      "visualizer_id": "v_lifecycle",
+      "one_liner": "派生类构造严格按「**基类 → 组合对象成员 → 派生类自己**」三步走；析构严格完全逆序：「**派生类自己 → 组合对象成员 → 基类**」。",
+      "rules": [
+        "构造口诀：**先父（基类）、再客（组合对象成员）、后己（派生类函数体）**；析构完全相反：**先己、再客、后父**。",
+        "如果基类**没有默认构造函数**，派生类构造函数**必须**在冒号初始化列表里显式调用基类的带参构造（如 `Derived(int a, int b) : Base(a) {}`），否则编译报错！",
+        "组合对象成员的构造顺序按它们在类内的**声明顺序**，与冒号列表书写顺序无关。"
+      ],
+      "mini_code": "class Derived : public Base {\n    Member m; // 组合对象成员\npublic:\n    // 执行顺序：1. Base(x) -> 2. m(y) -> 3. 本函数体\n    Derived(int x, int y) : Base(x), m(y) { cout << \"Derived\\n\"; }\n    ~Derived() { cout << \"~Derived\\n\"; } // 析构顺序：~Derived -> ~m -> ~Base\n};",
+      "deep_principle": "多继承时先按派生列表 `class D : public B1, public B2` 中基类出现的顺序构造 `B1 -> B2`，再构造成员对象，最后执行 `D` 的构造函数体。读程序写结果题中遇到继承类层次，按这 6 字口诀排顺序绝不出错。",
+      "good_vs_bad": {
+        "good": "Derived(int a) : Base(a) {} // 显式传参给无默认构造的基类",
+        "bad": "Derived(int a) { Base(a); } // 函数体里写 Base(a) 只是造了个临时对象！",
+        "why": "调用基类构造函数必须写在冒号初始化列表中。"
+      }
+    },
+    {
+      "id": "d_virtual_poly",
+      "title": "虚函数、动态联编与静态联编（多态核心）",
+      "stage": "05",
+      "visualizer_id": "v_vtable",
+      "one_liner": "实现运行期动态多态必须同时满足 **3 个条件**：① 基类函数带 `virtual`；② 派生类**同签名重写**；③ 通过**基类指针或基类引用**调用！缺一不可！",
+      "rules": [
+        "**静态联编（编译期看表面类型）**：基类函数没加 `virtual`，或者通过**值对象**调用（发生对象切片），一律调基类版本！",
+        "**动态联编（运行期查 vtable 看真实对象）**：基类加了 `virtual` 且通过 `Base *p` 或 `Base &r` 调用，实际指向谁就调谁的重写版本。",
+        "**重写签名陷阱**：派生类函数名、参数列表、末尾 `const` 必须与基类完全一致（`virtual` 在派生类可省略但建议写上）；若参数不同，则是「隐藏」而非多态重写！"
+      ],
+      "mini_code": "class Base {\npublic:\n    void f1() { cout << \"B1\"; }         // 非虚：静态联编\n    virtual void f2() { cout << \"B2\"; } // 虚函数：动态联编\n};\nclass Sub : public Base {\npublic:\n    void f1() { cout << \"S1\"; }\n    void f2() { cout << \"S2\"; }\n};\nBase *p = new Sub();\np->f1(); // 输出 B1（看指针类型 Base*）\np->f2(); // 输出 S2（查虚表看真实对象 Sub）",
+      "deep_principle": "只要类里声明了虚函数，编译器就在每个对象头部悄悄藏一个虚表指针 `vptr`，指向该类的虚函数表 `vtable`。读程序题（如 `Animal/Cat`、`Shape/Circle`、`RMB/USD`）只要逐行检查两点：① 函数有没有 `virtual`；② 调用点是不是基类指针/引用（注意 `void Display(Base obj)` 是值传递，会切片退化为静态联编！）。",
+      "good_vs_bad": {
+        "good": "void Display(const Base &obj) { obj.Print(); } // 引用传递触发动态多态",
+        "bad": "void Display(Base obj) { obj.Print(); } // 值传递导致对象切片，只调基类！",
+        "why": "按值传递会把派生类切掉只剩基类部分，vptr 也变成基类虚表。"
+      }
+    },
+    {
+      "id": "d_virtual_dtor",
+      "title": "虚析构函数（为何基类析构必须为虚，构造不能为虚）",
+      "stage": "05",
+      "visualizer_id": "v_vtable",
+      "one_liner": "用基类指针 `delete` 派生类对象时，若基类析构不是 `virtual`，只会调基类析构、**跳过派生类析构**导致内存泄漏！而构造函数绝不能为虚。",
+      "rules": [
+        "**基类析构应为 `virtual`**：`Base *p = new Derived(); delete p;`——加了 `virtual ~Base()` 才会先调 `~Derived()` 再调 `~Base()`。",
+        "**构造函数不能为虚函数**：构造对象时对象还没建好、`vptr` 还没初始化，根本没法查虚表！",
+        "**只有非静态成员函数**才能声明为 `virtual`（普通全局函数、友元函数、静态成员函数、构造函数都不能是虚函数）。"
+      ],
+      "mini_code": "class Animal {\npublic:\n    virtual ~Animal() { cout << \"~Animal\\n\"; } // 必须加 virtual！\n};\nclass Cat : public Animal {\n    char *name;\npublic:\n    ~Cat() { delete [] name; cout << \"~Cat\\n\"; }\n};\nAnimal *pa = new Cat();\ndelete pa; // 输出 ~Cat -> ~Animal，无内存泄漏！",
+      "deep_principle": "这是 SHU 简答题和判断题的常青树（如 2004-2005 Q3-02）：一旦基类设计成会被继承并通过基类指针多态管理，哪怕基类析构函数体是空的，也务必写上 `virtual ~Base() {}`。",
+      "good_vs_bad": {
+        "good": "virtual ~Animal() {} // delete 基类指针时正确触发派生类析构",
+        "bad": "~Animal() {} // delete pa 时 ~Cat() 根本不执行，Cat::name 堆内存泄漏！",
+        "why": "非虚析构按静态类型绑定，编译器只看到 pa 是 Animal*。"
+      }
+    },
+    {
+      "id": "d_abstract_class",
+      "title": "纯虚函数与抽象类（不可实例化，可定义指针/引用）",
+      "stage": "05",
+      "visualizer_id": "v_vtable",
+      "one_liner": "只要类里至少有 1 个纯虚函数（`= 0`），它就是**抽象类**：不能直接创建对象，但**可以定义指针和引用**来指向具体派生类对象。",
+      "rules": [
+        "纯虚函数语法：`virtual double Area() const = 0;`（没有实现体，强制派生类必须重写）。",
+        "**3 个禁止**：抽象类不能实例化对象（`Shape s;` 报错）、不能按值作函数形参、不能按值作函数返回值。",
+        "**2 个允许**：抽象类**可以**定义指针 `Shape *p` 和引用 `Shape &r`，也可以有普通数据成员和构造函数（供派生类初始化列表调用）。",
+        "如果派生类没有把基类的**全部**纯虚函数都重写实现，该派生类依然是抽象类，同样不能创建对象！"
+      ],
+      "mini_code": "class Shape {\npublic:\n    virtual double Area() const = 0; // 纯虚函数 -> Shape 是抽象类\n    virtual ~Shape() {}\n};\n// Shape s;        // 报错！抽象类不能创建对象\nShape *p = new Circle(2.0); // 合法！抽象类指针指向具体派生类",
+      "deep_principle": "抽象类就是面向对象的「统一接口规范」（如 `Shape`、`MIDI`）。2019-2020 Q3-04 简答原题问「能否创建基类 MIDI 的对象？为什么？」满分答法：不能，因为 MIDI 类包含纯虚函数 `Play() = 0`，属于抽象类，不能直接实例化对象。",
+      "good_vs_bad": {
+        "good": "Shape *shapes[3]; // 抽象类指针数组：合法，用于统一管理多态对象",
+        "bad": "Shape shapes[3];  // 抽象类对象数组：编译报错！",
+        "why": "对象数组会尝试直接实例化 3 个 Shape 对象，抽象类禁止实例化。"
+      }
+    },
+    {
+      "id": "d_overload_hide_override",
+      "title": "重载（Overload）、重写（Override）与隐藏（Hide）",
+      "stage": "05",
+      "visualizer_id": "v_vtable",
+      "one_liner": "同一作用域同名不同参叫「重载」；派生类重定义基类虚函数且签名完全一致叫「重写」；派生类写了与基类同名函数但不构成重写就会把基类同名版本全部「隐藏」！",
+      "rules": [
+        "**重载（Overload）**：必须在**同一个类/同一作用域**内，函数名相同、形参列表不同。",
+        "**重写/覆盖（Override）**：分别在基类和派生类，基类带 `virtual`，函数名/参数/`const` 完全一致。",
+        "**隐藏（Hide）**：派生类只要定义了与基类**同名**的函数（哪怕参数不同！），基类的所有同名函数在派生类中都会被隐藏，直接调用会报错（需写 `Base::func()` 显式调用）。"
+      ],
+      "mini_code": "class Base {\npublic:\n    void f(int x) {}\n};\nclass Sub : public Base {\npublic:\n    void f() {} // 同名不同参：这是【隐藏】不是重载！\n};\nSub s;\n// s.f(10);   // 报错！Base::f(int) 被 Sub::f() 隐藏了\ns.Base::f(10);// 必须加基类作用域才能调",
+      "deep_principle": "判断题经典坑：「在派生类中允许重载基类的成员函数（×）」——跨继承作用域的同名不同参函数不构成重载，而是名字隐藏（Name Hiding）。",
+      "good_vs_bad": {
+        "good": "派生类想重写虚函数时，确保参数列表与末尾 const 和基类一字不差",
+        "bad": "误以为派生类写同名不同参函数能和基类函数构成重载",
+        "why": "C++ 名字查找一旦在派生类找到同名符号就立刻停止，不再去基类找重载。"
+      }
+    },
+    {
+      "id": "d_func_template",
+      "title": "函数模板与模板重载/特化",
+      "stage": "06",
+      "visualizer_id": "v_template",
+      "one_liner": "函数模板用 `template <typename T>` 把数据类型参数化，一套逻辑通吃 `int/double/char`；遇到特殊类型（如 `char*` 字符串）再单独写非模板重载兜底。",
+      "rules": [
+        "语法头：`template <class T>` 与 `template <typename T>` 完全等价，紧跟函数定义。",
+        "调用优先级：如果存在完全匹配的**普通非模板函数**（如 `char* max(char*, char*)`），编译器优先调普通函数，其次才实例化函数模板。",
+        "函数模板形参涉及修改实参时别漏引用 `&`（如 `void Swap(T &a, T &b)`），否则值传递换不掉外面的变量！"
+      ],
+      "mini_code": "template <typename T>\nT myMax(T x, T y) { return (x > y) ? x : y; }\n\n// 针对 C 字符串的特化/重载（不能直接比指针地址！）\nconst char* myMax(const char *x, const char *y) {\n    return (strcmp(x, y) > 0) ? x : y;\n}",
+      "deep_principle": "函数模板本身不生成机器码，直到你在 `main()` 里调用 `myMax(3, 5)` 或 `myMax(2.1, 3.4)` 时，编译器才在编译期自动推导出 `T` 并实例化出具体函数。SHU 填空题最爱把函数模板与 `char*` C 字符串重载放在一起考。",
+      "good_vs_bad": {
+        "good": "template <typename T> void Swap(T &a, T &b) { T tmp = a; a = b; b = tmp; }",
+        "bad": "template <typename T> void Swap(T a, T b) // 漏了 &，根本换不掉实参！",
+        "why": "值传递只交换函数内部的副本，必须传引用 T &a, T &b。"
+      }
+    },
+    {
+      "id": "d_class_template",
+      "title": "类模板与类外成员函数定义",
+      "stage": "06",
+      "visualizer_id": "v_template",
+      "one_liner": "类模板（如 `Vector<T>`、`LinkList<T>`）声明对象时必须显式写类型实参 `Vector<int>`；成员函数在类外定义时，**必须带上 `template <typename T>` 和 `类名<T>::`**！",
+      "rules": [
+        "类模板定义：`template <typename T> class Vector { ... };`，使用必须实例化：`Vector<double> v(5);`。",
+        "**类外实现成员函数铁律**：必须写 `template <typename T> 返回类型 Vector<T>::函数名(...)`，漏掉 `<T>` 直接编译报错！",
+        "类模板内声明友元（如 `operator<<`）或嵌套结点 `Node<T> *next` 时，注意模板参数匹配。"
+      ],
+      "mini_code": "template <typename T>\nclass Point {\n    T x, y;\npublic:\n    Point(T a, T b);\n};\n// 类外定义必须带 template<typename T> 与 Point<T>::\ntemplate <typename T>\nPoint<T>::Point(T a, T b) : x(a), y(b) {}",
+      "deep_principle": "类模板本身不是一个具体的类，而是「制造类的模具」，`Point<int>` 和 `Point<double>` 才是两个彼此完全独立的类（连它们的 `static` 成员也是各自独立的一份！）。",
+      "good_vs_bad": {
+        "good": "template <typename T> Vector<T>& Vector<T>::operator=(const Vector<T> &v)",
+        "bad": "Vector& Vector::operator=(const Vector &v) // 类外漏了 <T> 作用域！",
+        "why": "类外定义模板类成员函数时，类名后必须跟 <T> 表明它是模板类的成员。"
+      }
+    },
+    {
+      "id": "d_io_format",
+      "title": "IO 流格式控制（setw/setfill/fixed/setprecision）",
+      "stage": "07",
+      "visualizer_id": null,
+      "one_liner": "流操纵符里 `setw(n)` **只对紧接着的下一次输出有效**，而 `setfill`、`fixed`、`setprecision` 一旦设置就**持续有效**直到改回去！",
+      "rules": [
+        "头文件：`#include <iomanip>`。",
+        "**一次性生效**：`setw(2)` 只管紧跟在它后面的那一个输出项，下一个输出又恢复默认宽度。",
+        "**持久生效**：`setfill('0')`（补 0，如日期时间 `00:00:00`）、`fixed`（定点小数）、`setprecision(2)`（保留 2 位小数）会一直保持。",
+        "字符串流 `istringstream` / `ostringstream`（头文件 `<sstream>`）可像 `cin`/`cout` 一样在内存字符串里格式化解析与拼接。"
+      ],
+      "mini_code": "#include <iomanip>\ncout << setfill('0') << setw(2) << 9 << ':' << setw(2) << 5;\n// 输出: 09:05 （注意两个数前面都要各写一次 setw(2)！）",
+      "deep_principle": "读程序题（如 `Time` 的 `00:00:00`、`Date` 的 `12/25/2004`）非常喜欢用 `setfill('0') << setw(2)` 考补零输出。只要记住「`setw` 是一次性纸巾，用完就失效；`setfill` 是持久开关」就不会漏掉前导 0。",
+      "good_vs_bad": {
+        "good": "cout << setfill('0') << setw(2) << h << ':' << setw(2) << m;",
+        "bad": "cout << setfill('0') << setw(2) << h << ':' << m; // m 不会补 0！",
+        "why": "setw(2) 只作用于紧邻的 h，输出 ':' 后宽度已重置。"
+      }
+    },
+    {
+      "id": "d_file_exception",
+      "title": "文件流读写与异常处理（try/catch/throw）",
+      "stage": "07",
+      "visualizer_id": null,
+      "one_liner": "文件流用 `ifstream` 读、`ofstream` 写，打开后务必检查 `!fin`；异常处理用 `throw` 抛对象、`catch` 按类型从上到下精准捕获。",
+      "rules": [
+        "文本文件读写用 `<<` / `>>` / `getline`；二进制读写必须带 `ios::binary` 并用 `read((char*)&obj, sizeof(obj))` / `write(...)`。",
+        "异常处理顺序：`throw` 抛出异常后立刻沿调用栈向上回退（自动析构沿途局部对象！），进入第一个**类型匹配**的 `catch` 块。",
+        "捕获继承体系异常时，**派生类 `catch` 必须写在基类 `catch` 前面**；`catch(...)` 捕获所有未知异常，必须放在最后。"
+      ],
+      "mini_code": "try {\n    if (b == 0) throw \"Divide by zero\";\n    cout << a / b;\n} catch (const char *msg) {\n    cerr << msg << endl;\n} catch (...) {\n    cerr << \"Unknown error\" << endl;\n}",
+      "deep_principle": "异常处理的关键机制叫「栈展开（Stack Unwinding）」：从 `throw` 点跳到外层 `catch` 的过程中，所有已经构造好的局部对象都会按 LIFO 逆序自动调用析构函数，不会发生栈对象泄漏；但裸指针 `new` 出的堆内存若没处理就会泄漏。",
+      "good_vs_bad": {
+        "good": "catch (DerivedErr &e) { ... } catch (BaseErr &e) { ... }",
+        "bad": "catch (BaseErr &e) { ... } catch (DerivedErr &e) { ... } // 派生类永远抓不到！",
+        "why": "基类引用能匹配所有派生类异常，放在前面会截胡后面的派生类 catch。"
+      }
+    },
+    {
+      "id": "d_design_class_pattern",
+      "title": "经典数值/业务类设计套路（Complex / RMB / Date / Time）",
+      "stage": "04",
+      "visualizer_id": "v_op_overload",
+      "one_liner": "数值/日期类大题就考 4 件套：**全默认参数构造 + 规范化进位/借位 + 运算符重载（成员/友元）+ 流输出 `operator<<`**。",
+      "rules": [
+        "构造函数尽量给默认参数（如 `Complex(double r=0, double i=0)`、`RMB(unsigned int f=0)`），同时满足无参和带参创建。",
+        "涉及进制换算（元角分、时分秒、年月日）：内部统一存最小单位（如总分、总秒）或写一个 `Normalize()` 私有函数，加减和 `++` 都直接复用它，代码量减半且零 Bug！",
+        "所有只读成员函数（`Display`/`Print`/`Get`）加 `const`，`operator<<` 写成友元返回 `ostream&`。"
+      ],
+      "mini_code": "class Complex {\n    double re, im;\npublic:\n    Complex(double r = 0, double i = 0) : re(r), im(i) {}\n    Complex& operator+=(const Complex &c) { re += c.re; im += c.im; return *this; }\n    friend Complex operator+(const Complex &a, const Complex &b) {\n        return Complex(a.re + b.re, a.im + b.im);\n    }\n    friend ostream& operator<<(ostream &out, const Complex &c) {\n        return out << '(' << c.re << \", \" << c.im << ')';\n    }\n};",
+      "deep_principle": "SHU 历年大题里的 `RMB`、`RationalNumber`、`Complex`、`Tdate`、`Time` 换汤不换药：先看 `main()` 里怎么创建对象、调了哪些运算符、输出格式长什么样，按 `main()` 倒推函数签名，再套上「默认构造 + `const` + 友元 `<<` + 前/后 `++`」模板即可拿满 90% 以上步骤分。",
+      "good_vs_bad": {
+        "good": "先看 main() 测试代码反推所有必须的构造函数和运算符原型",
+        "bad": "上来直接闷头写类，结果漏掉默认参数或 const 导致 main() 编译不过",
+        "why": "考试评分是逐条对照 main() 中每句测试代码能否通过编译并输出正确结果。"
+      }
+    },
+    {
+      "id": "d_design_container_pattern",
+      "title": "动态资源容器类大题套路（Vector / Matrix / MyString / LinkList）",
+      "stage": "02",
+      "visualizer_id": "v_deep_copy",
+      "one_liner": "凡是管理动态数组或链表的类设计大题，必考 **5 件套**：默认构造置 `NULL` + 深拷贝构造 + 析构释放 + 深赋值 `operator=`（含自赋值判断）+ 下标/流输出。",
+      "rules": [
+        "构造与拷贝构造第一步先把指针置 `NULL`（长度置 0），防止异常或复用 `operator=` 时释放野指针。",
+        "深赋值 `operator=` 严格写齐四步：`if (this == &rhs) return *this;` → 释放旧空间 → 按新大小重新申请并拷贝 → `return *this;`。",
+        "析构函数 `if (p != NULL) { delete [] p; p = NULL; }`（链表则调 `FreeList()` 逐节点释放）。",
+        "类模板记得所有类外成员函数前加 `template <typename T>` 并带 `ClassName<T>::`。"
+      ],
+      "mini_code": "template <typename T>\nclass Vector {\n    T *x; int n;\npublic:\n    Vector(int len = 0) : x(len > 0 ? new T[len]() : NULL), n(len) {}\n    Vector(const Vector &v) : x(NULL), n(0) { *this = v; }\n    ~Vector() { delete [] x; }\n    Vector& operator=(const Vector &v) {\n        if (this == &v) return *this;\n        delete [] x; n = v.n;\n        x = n > 0 ? new T[n] : NULL;\n        for (int i = 0; i < n; i++) x[i] = v.x[i];\n        return *this;\n    }\n    T& operator[](int i) { return x[i]; }\n};",
+      "deep_principle": "这是 SHU 面向对象期末绝对的拉分王牌（占 15–25 分）。把上面 15 行 `Vector<T>` 默写滚瓜烂熟，考场上无论是 `Matrix`（`new T[row*col]`）、`MyString`（`new char[len+1]`）还是 `LinkList`（`FreeList()` + 逐节点尾插），换个数据结构核心骨架完全通用！",
+      "good_vs_bad": {
+        "good": "Vector(const Vector &v) : x(NULL), n(0) { *this = v; } // 安全复用深赋值",
+        "bad": "拷贝构造里只写 x = v.x; // 浅拷贝导致两个对象析构时 Double Free 崩溃",
+        "why": "指针成员绝不能浅拷贝，必须为新对象独立分配一份堆内存。"
+      }
+    }
+  ],
+  "question_map": {
+    "2004-2005-Q1-01": "d_class_template",
+    "2004-2005-Q1-02": "d_class_template",
+    "2004-2005-Q2-01": "d_design_class_pattern",
+    "2004-2005-Q2-02": "d_design_class_pattern",
+    "2004-2005-Q2-03": "d_op_inc_dec",
+    "2004-2005-Q2-04": "d_op_stream",
+    "2004-2005-Q3-01": "d_virtual_dtor",
+    "2004-2005-Q3-02": "d_virtual_dtor",
+    "2004-2005-Q4-01": "d_design_class_pattern",
+    "2004-2005-Q4-02": "d_io_format",
+    "2004-2005-Q4-03": "d_design_class_pattern",
+    "2004-2005-Q5-01": "d_design_class_pattern",
+    "2005-2006-Q1-01": "d_inherit_private",
+    "2005-2006-Q1-02": "d_static_data",
+    "2005-2006-Q1-03": "d_lifecycle_order",
+    "2005-2006-Q1-04": "d_obj_array",
+    "2005-2006-Q1-05": "d_static_func",
+    "2005-2006-Q1-06": "d_op_rules",
+    "2005-2006-Q1-07": "d_dtor_unique",
+    "2005-2006-Q1-08": "d_static_func",
+    "2005-2006-Q1-09": "d_static_func",
+    "2005-2006-Q1-10": "d_inherit_ctor_order",
+    "2005-2006-Q1-11": "d_inherit_ctor_order",
+    "2005-2006-Q1-12": "d_abstract_class",
+    "2005-2006-Q1-13": "d_abstract_class",
+    "2005-2006-Q1-14": "d_default_arg_overload",
+    "2005-2006-Q1-15": "d_op_rules",
+    "2005-2006-Q2-01": "d_copy_vs_assign",
+    "2005-2006-Q2-02": "d_static_func",
+    "2005-2006-Q2-03": "d_new_malloc",
+    "2005-2006-Q2-04": "d_deep_copy_rule3",
+    "2005-2006-Q2-05": "d_op_rules",
+    "2005-2006-Q2-06": "d_class_obj_basic",
+    "2005-2006-Q2-07": "d_abstract_class",
+    "2005-2006-Q2-08": "d_deep_copy_rule3",
+    "2005-2006-Q2-09": "d_inherit_ctor_order",
+    "2005-2006-Q2-10": "d_deep_copy_rule3",
+    "2005-2006-Q3-01": "d_cstr_swap",
+    "2005-2006-Q4-01": "d_default_arg_overload",
+    "2005-2006-Q4-02": "d_io_format",
+    "2005-2006-Q4-03": "d_io_format",
+    "2005-2006-Q4-04": "d_abstract_class",
+    "2005-2006-Q5-01": "d_design_class_pattern",
+    "2005-2006-Q5-02": "d_class_template",
+    "2005-2006-Q5-03": "d_deep_copy_rule3",
+    "2005-2006-Q5-04": "d_class_template",
+    "2005-2006-Q5-05": "d_class_template",
+    "2006-2007-Q1-01": "d_class_obj_basic",
+    "2006-2007-Q1-02": "d_deep_copy_rule3",
+    "2006-2007-Q1-03": "d_default_ctor",
+    "2006-2007-Q1-04": "d_op_rules",
+    "2006-2007-Q1-05": "d_lifecycle_order",
+    "2006-2007-Q1-06": "d_init_list",
+    "2006-2007-Q1-07": "d_dtor_unique",
+    "2006-2007-Q1-08": "d_static_func",
+    "2006-2007-Q1-09": "d_obj_array",
+    "2006-2007-Q1-10": "d_op_rules",
+    "2006-2007-Q1-11": "d_overload_hide_override",
+    "2006-2007-Q1-12": "d_inherit_private",
+    "2006-2007-Q1-13": "d_abstract_class",
+    "2006-2007-Q1-14": "d_inherit_private",
+    "2006-2007-Q1-15": "d_inherit_ctor_order",
+    "2006-2007-Q2-01": "d_class_template",
+    "2006-2007-Q2-02": "d_deep_copy_rule3",
+    "2006-2007-Q2-03": "d_inherit_private",
+    "2006-2007-Q3-01": "d_io_format",
+    "2006-2007-Q3-02": "d_io_format",
+    "2006-2007-Q4-01": "d_virtual_poly",
+    "2006-2007-Q4-02": "d_op_inc_dec",
+    "2006-2007-Q4-03": "d_virtual_poly",
+    "2006-2007-Q5-01": "d_design_class_pattern",
+    "2008-2009-Q1-01": "d_class_obj_basic",
+    "2008-2009-Q1-02": "d_class_obj_basic",
+    "2008-2009-Q1-03": "d_static_data",
+    "2008-2009-Q1-04": "d_default_ctor",
+    "2008-2009-Q1-05": "d_deep_copy_rule3",
+    "2008-2009-Q1-06": "d_deep_copy_rule3",
+    "2008-2009-Q1-07": "d_friend",
+    "2008-2009-Q1-08": "d_static_func",
+    "2008-2009-Q1-09": "d_op_rules",
+    "2008-2009-Q1-10": "d_inherit_private",
+    "2008-2009-Q2-01": "d_class_template",
+    "2008-2009-Q2-02": "d_cstr_swap",
+    "2008-2009-Q3-01": "d_copy_vs_assign",
+    "2008-2009-Q3-02": "d_io_format",
+    "2008-2009-Q3-03": "d_io_format",
+    "2008-2009-Q3-04": "d_io_format",
+    "2008-2009-Q4-01": "d_design_container_pattern",
+    "2008-2009-Q4-02": "d_design_container_pattern",
+    "2008-2009-Q4-03": "d_design_container_pattern",
+    "2008-2009-Q5-01": "d_design_container_pattern",
+    "2009-2010-Q1-01": "d_deep_copy_rule3",
+    "2009-2010-Q1-02": "d_default_ctor",
+    "2009-2010-Q1-03": "d_op_rules",
+    "2009-2010-Q1-04": "d_lifecycle_order",
+    "2009-2010-Q1-05": "d_deep_copy_rule3",
+    "2009-2010-Q1-06": "d_static_data",
+    "2009-2010-Q1-07": "d_static_func",
+    "2009-2010-Q1-08": "d_friend",
+    "2009-2010-Q1-09": "d_op_inc_dec",
+    "2009-2010-Q1-10": "d_inherit_private",
+    "2009-2010-Q2-01": "d_op_stream",
+    "2009-2010-Q3-01": "d_copy_vs_assign",
+    "2009-2010-Q3-02": "d_deep_copy_rule3",
+    "2009-2010-Q3-03": "d_convert_ctor",
+    "2009-2010-Q3-04": "d_deep_copy_rule3",
+    "2009-2010-Q3-05": "d_op_inc_dec",
+    "2009-2010-Q4-01": "d_design_class_pattern",
+    "2009-2010-Q5-01": "d_design_container_pattern",
+    "2010-2011-Q1-01": "d_inherit_private",
+    "2010-2011-Q1-02": "d_class_obj_basic",
+    "2010-2011-Q1-03": "d_copy_vs_assign",
+    "2010-2011-Q1-04": "d_op_rules",
+    "2010-2011-Q1-05": "d_deep_copy_rule3",
+    "2010-2011-Q1-06": "d_lifecycle_order",
+    "2010-2011-Q1-07": "d_obj_array",
+    "2010-2011-Q1-08": "d_static_data",
+    "2010-2011-Q1-09": "d_static_func",
+    "2010-2011-Q1-10": "d_friend",
+    "2010-2011-Q1-11": "d_op_binary_cast",
+    "2010-2011-Q1-12": "d_op_rules",
+    "2010-2011-Q1-13": "d_inherit_ctor_order",
+    "2010-2011-Q1-14": "d_inherit_private",
+    "2010-2011-Q1-15": "d_abstract_class",
+    "2010-2011-Q2-01": "d_class_template",
+    "2010-2011-Q3-01": "d_copy_vs_assign",
+    "2010-2011-Q3-02": "d_copy_vs_assign",
+    "2010-2011-Q3-03": "d_copy_vs_assign",
+    "2010-2011-Q3-04": "d_deep_copy_rule3",
+    "2010-2011-Q3-05": "d_virtual_dtor",
+    "2010-2011-Q4-01": "d_design_container_pattern",
+    "2012-2013-Q1-01": "d_default_ctor",
+    "2012-2013-Q1-02": "d_op_binary_cast",
+    "2012-2013-Q1-03": "d_deep_copy_rule3",
+    "2012-2013-Q1-04": "d_static_data",
+    "2012-2013-Q1-05": "d_static_data",
+    "2012-2013-Q1-06": "d_class_obj_basic",
+    "2012-2013-Q1-07": "d_friend",
+    "2012-2013-Q1-08": "d_inherit_private",
+    "2012-2013-Q1-09": "d_sizeof_space",
+    "2012-2013-Q1-10": "d_abstract_class",
+    "2012-2013-Q2-01": "d_op_binary_cast",
+    "2012-2013-Q2-02": "d_deep_copy_rule3",
+    "2012-2013-Q2-03": "d_friend",
+    "2012-2013-Q2-04": "d_op_binary_cast",
+    "2012-2013-Q3-01": "d_op_inc_dec",
+    "2012-2013-Q3-02": "d_design_class_pattern",
+    "2012-2013-Q3-03": "d_op_inc_dec",
+    "2012-2013-Q3-04": "d_op_rules",
+    "2012-2013-Q3-05": "d_abstract_class",
+    "2012-2013-Q3-06": "d_abstract_class",
+    "2012-2013-Q3-07": "d_default_ctor",
+    "2012-2013-Q4-01": "d_op_stream",
+    "2013-2014-Q1-01": "d_inherit_private",
+    "2013-2014-Q1-02": "d_static_func",
+    "2013-2014-Q1-03": "d_default_arg_overload",
+    "2013-2014-Q1-04": "d_default_arg_overload",
+    "2013-2014-Q1-05": "d_op_rules",
+    "2013-2014-Q1-06": "d_sizeof_space",
+    "2013-2014-Q1-07": "d_new_malloc",
+    "2013-2014-Q1-08": "d_static_data",
+    "2013-2014-Q1-09": "d_friend",
+    "2013-2014-Q1-10": "d_sizeof_space",
+    "2013-2014-Q2-01": "d_func_template",
+    "2013-2014-Q3-01": "d_ref_ptr",
+    "2013-2014-Q3-02": "d_op_inc_dec",
+    "2013-2014-Q3-03": "d_class_obj_basic",
+    "2013-2014-Q3-04": "d_linked_list_ops",
+    "2013-2014-Q3-05": "d_linked_list_ops",
+    "2013-2014-Q3-06": "d_ref_ptr",
+    "2013-2014-Q3-07": "d_linked_list_ops",
+    "2013-2014-Q3-08": "d_op_inc_dec",
+    "2013-2014-Q3-09": "d_op_rules",
+    "2013-2014-Q3-10": "d_inherit_private",
+    "2013-2014-Q4-01": "d_copy_vs_assign",
+    "2013-2014-Q4-02": "d_deep_copy_rule3",
+    "2013-2014-Q4-03": "d_deep_copy_rule3",
+    "2013-2014-Q4-04": "d_deep_copy_rule3",
+    "2013-2014-Q4-05": "d_deep_copy_rule3",
+    "2013-2014-Q5-01": "d_design_container_pattern",
+    "2014-2015-Q1-01": "d_ref_ptr",
+    "2014-2015-Q1-02": "d_ref_ptr",
+    "2014-2015-Q1-03": "d_ref_ptr",
+    "2014-2015-Q1-04": "d_ref_ptr",
+    "2014-2015-Q1-05": "d_deep_copy_rule3",
+    "2014-2015-Q1-06": "d_deep_copy_rule3",
+    "2014-2015-Q1-07": "d_op_stream",
+    "2014-2015-Q1-08": "d_new_malloc",
+    "2014-2015-Q1-09": "d_sizeof_space",
+    "2014-2015-Q1-10": "d_inherit_private",
+    "2014-2015-Q2-01": "d_deep_copy_rule3",
+    "2014-2015-Q3-01": "d_copy_vs_assign",
+    "2014-2015-Q3-02": "d_virtual_poly",
+    "2014-2015-Q3-03": "d_op_inc_dec",
+    "2014-2015-Q4-01": "d_friend",
+    "2015-2016-Q1-01": "d_copy_vs_assign",
+    "2015-2016-Q1-02": "d_op_rules",
+    "2015-2016-Q1-03": "d_op_rules",
+    "2015-2016-Q1-04": "d_ref_ptr",
+    "2015-2016-Q1-05": "d_ref_ptr",
+    "2015-2016-Q1-06": "d_this_pointer",
+    "2015-2016-Q1-07": "d_inherit_private",
+    "2015-2016-Q1-08": "d_inherit_ctor_order",
+    "2015-2016-Q1-09": "d_abstract_class",
+    "2015-2016-Q1-10": "d_ref_ptr",
+    "2015-2016-Q2-01": "d_cstr_swap",
+    "2015-2016-Q3-01": "d_io_format",
+    "2015-2016-Q3-02": "d_copy_vs_assign",
+    "2015-2016-Q3-03": "d_deep_copy_rule3",
+    "2015-2016-Q3-04": "d_copy_vs_assign",
+    "2015-2016-Q3-05": "d_copy_vs_assign",
+    "2015-2016-Q4-01": "d_design_class_pattern",
+    "2016-2017-Q1-01": "d_static_data",
+    "2016-2017-Q1-02": "d_static_data",
+    "2016-2017-Q1-03": "d_lifecycle_order",
+    "2016-2017-Q1-04": "d_static_func",
+    "2016-2017-Q1-05": "d_friend",
+    "2016-2017-Q1-06": "d_static_data",
+    "2016-2017-Q1-07": "d_op_inc_dec",
+    "2016-2017-Q1-08": "d_inherit_private",
+    "2016-2017-Q1-09": "d_abstract_class",
+    "2016-2017-Q1-10": "d_abstract_class",
+    "2016-2017-Q2-01": "d_func_template",
+    "2016-2017-Q3-01": "d_io_format",
+    "2016-2017-Q3-02": "d_virtual_poly",
+    "2016-2017-Q3-03": "d_abstract_class",
+    "2016-2017-Q4-01": "d_design_class_pattern",
+    "2017-2018-Q1-01": "d_inherit_private",
+    "2017-2018-Q1-02": "d_copy_vs_assign",
+    "2017-2018-Q1-03": "d_deep_copy_rule3",
+    "2017-2018-Q1-04": "d_static_data",
+    "2017-2018-Q1-05": "d_static_data",
+    "2017-2018-Q1-06": "d_static_func",
+    "2017-2018-Q1-07": "d_obj_array",
+    "2017-2018-Q1-08": "d_this_pointer",
+    "2017-2018-Q1-09": "d_inherit_private",
+    "2017-2018-Q1-10": "d_op_rules",
+    "2017-2018-Q2-01": "d_class_template",
+    "2017-2018-Q3-01": "d_op_inc_dec",
+    "2017-2018-Q3-02": "d_virtual_poly",
+    "2017-2018-Q3-03": "d_copy_vs_assign",
+    "2017-2018-Q4-01": "d_design_class_pattern",
+    "2018-2019-Q1-01": "d_ref_ptr",
+    "2018-2019-Q1-02": "d_new_malloc",
+    "2018-2019-Q1-03": "d_static_data",
+    "2018-2019-Q1-04": "d_default_ctor",
+    "2018-2019-Q1-05": "d_class_template",
+    "2018-2019-Q1-06": "d_static_data",
+    "2018-2019-Q1-07": "d_op_inc_dec",
+    "2018-2019-Q1-08": "d_inherit_private",
+    "2018-2019-Q1-09": "d_static_data",
+    "2018-2019-Q1-10": "d_abstract_class",
+    "2018-2019-Q2-01": "d_func_template",
+    "2018-2019-Q3-01": "d_op_inc_dec",
+    "2018-2019-Q3-02": "d_op_inc_dec",
+    "2018-2019-Q3-03": "d_op_inc_dec",
+    "2018-2019-Q3-04": "d_class_template",
+    "2018-2019-Q4-01": "d_abstract_class",
+    "2018-2019-Q5-01": "d_class_template",
+    "2019-2020-Q1-01": "d_default_ctor",
+    "2019-2020-Q1-02": "d_this_pointer",
+    "2019-2020-Q1-03": "d_static_data",
+    "2019-2020-Q1-04": "d_deep_copy_rule3",
+    "2019-2020-Q1-05": "d_op_inc_dec",
+    "2019-2020-Q1-06": "d_op_inc_dec",
+    "2019-2020-Q1-07": "d_inherit_private",
+    "2019-2020-Q1-08": "d_abstract_class",
+    "2019-2020-Q1-09": "d_op_rules",
+    "2019-2020-Q1-10": "d_op_rules",
+    "2019-2020-Q2-01": "d_class_template",
+    "2019-2020-Q3-01": "d_cstr_swap",
+    "2019-2020-Q3-02": "d_copy_vs_assign",
+    "2019-2020-Q3-03": "d_virtual_poly",
+    "2019-2020-Q3-04": "d_abstract_class",
+    "2019-2020-Q3-05": "d_deep_copy_rule3",
+    "2019-2020-Q3-06": "d_static_data",
+    "2019-2020-Q3-07": "d_virtual_poly",
+    "2019-2020-Q3-08": "d_const_member",
+    "2019-2020-Q4-01": "d_design_container_pattern",
+    "2020-2021-Q1-01": "d_default_arg_overload",
+    "2020-2021-Q1-02": "d_op_inc_dec",
+    "2020-2021-Q1-03": "d_copy_vs_assign",
+    "2020-2021-Q1-04": "d_obj_array",
+    "2020-2021-Q1-05": "d_static_data",
+    "2020-2021-Q1-06": "d_friend",
+    "2020-2021-Q1-07": "d_static_data",
+    "2020-2021-Q1-08": "d_op_inc_dec",
+    "2020-2021-Q1-09": "d_copy_vs_assign",
+    "2020-2021-Q1-10": "d_inherit_private",
+    "2020-2021-Q2-01": "d_class_template",
+    "2020-2021-Q3-01": "d_virtual_poly",
+    "2020-2021-Q3-02": "d_op_binary_cast",
+    "2020-2021-Q3-03": "d_deep_copy_rule3",
+    "2020-2021-Q3-04": "d_deep_copy_rule3",
+    "2020-2021-Q3-05": "d_deep_copy_rule3",
+    "2020-2021-Q3-06": "d_friend",
+    "2020-2021-Q4-01": "d_design_container_pattern",
+    "2020-2021-Q4-02": "d_virtual_poly",
+    "2021-2022-Q1-01": "d_inherit_private",
+    "2021-2022-Q1-02": "d_this_pointer",
+    "2021-2022-Q1-03": "d_static_func",
+    "2021-2022-Q1-04": "d_obj_array",
+    "2021-2022-Q1-05": "d_friend",
+    "2021-2022-Q1-06": "d_op_rules",
+    "2021-2022-Q1-07": "d_inherit_private",
+    "2021-2022-Q1-08": "d_abstract_class",
+    "2021-2022-Q1-09": "d_abstract_class",
+    "2021-2022-Q1-10": "d_lifecycle_order",
+    "2021-2022-Q2-01": "d_class_template",
+    "2021-2022-Q3-01": "d_virtual_poly",
+    "2021-2022-Q3-02": "d_abstract_class",
+    "2021-2022-Q3-03": "d_virtual_poly",
+    "2021-2022-Q3-04": "d_virtual_poly",
+    "2021-2022-Q3-05": "d_op_binary_cast",
+    "2021-2022-Q4-01": "d_design_container_pattern",
+    "2021-2022-Q4-02": "d_linked_list_ops",
+    "2021-2022-Q4-03": "d_linked_list_ops",
+    "2021-2022-Q4-04": "d_linked_list_ops"
+  }
+}

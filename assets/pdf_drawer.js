@@ -36,12 +36,9 @@ const state = {
   tocVisible: false,
   suppressScrollSyncUntil: 0,
 
-  // Contextual key-point guide & in-page keyword highlights
-  guideContext: null,
-  guideCollapsed: false,
-  activeHighlightKw: '',
-  pageHighlights: new Map(), // pageNum -> HTMLElement[]
-  curHighlightIdx: -1,
+  // Dual-tab state: 'digest' (核心摘录) | 'pdf' (原书PDF)
+  drawerTab: 'pdf',
+  digestPayload: null, // { qid, digest, applyTip, pdfRefs, defaultPdfRef, deepOpen, vizOpen }
 
   // Continuous scroll mode tracking
   scrollObserver: null,
@@ -60,7 +57,8 @@ const state = {
 
   // Callbacks wired by app.js
   getTextbookToc: () => ({ pageOffset: 0, items: [] }),
-  getQuestionContext: null,
+  getQuestionDigest: null,
+  mountVisualizer: null,
   onOpenChange: null,
   onTocChange: null,
   onFullscreenChange: null,
@@ -149,169 +147,141 @@ function getFitScale(baseWidth = state.basePageWidth) {
   return Math.max(0.35, Math.min(2.8, availWidth / Math.max(100, baseWidth)));
 }
 
-function renderInlineCode(str) {
-  return escHtml(str).replace(/`([^`\n]+)`/g, '<code>$1</code>');
+function renderInlineMdLight(str) {
+  return escHtml(str)
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
 }
 
-function findTextbookSectionRange(pdfPage) {
-  if (!isTextbookFile(state.file)) return null;
-  const { items } = getTocInfo();
-  if (!items || !items.length) return null;
-  let curIdx = -1;
-  for (let i = 0; i < items.length; i += 1) {
-    const p = Number(items[i].pdf_page || items[i].page || 0);
-    if (p > 0 && p <= pdfPage) curIdx = i;
-    else if (p > pdfPage) break;
+function syncDrawerTabUI() {
+  const hasDigest = Boolean(state.digestPayload && state.digestPayload.digest);
+  const isDigest = state.drawerTab === 'digest' && hasDigest;
+
+  if (els.viewTabs) {
+    els.viewTabs.classList.toggle('hidden', !hasDigest);
+    els.viewTabs.querySelectorAll('[data-drawer-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.drawerTab === (isDigest ? 'digest' : 'pdf'));
+    });
   }
-  if (curIdx < 0) return null;
-  const cur = items[curIdx];
-  const next = items[curIdx + 1] || null;
-  const startPage = Number(cur.pdf_page || cur.page || pdfPage);
-  const nextPage = next ? Number(next.pdf_page || next.page || 0) : 0;
-  const endPage = nextPage > startPage ? nextPage - 1 : startPage;
-  return {
-    title: cur.title || cur.label || '',
-    startPage,
-    endPage,
-    nextTitle: next ? (next.title || next.label || '') : '',
-    nextPage: nextPage || null,
-  };
+  if (els.digestView) els.digestView.classList.toggle('hidden', !isDigest);
+  if (els.hdrActions) els.hdrActions.classList.toggle('hidden', isDigest);
+  if (els.drawerBody) els.drawerBody.classList.toggle('hidden', isDigest);
+  if (els.bottomBar) els.bottomBar.classList.toggle('hidden', isDigest);
+
+  if (isDigest && state.digestPayload) {
+    const d = state.digestPayload.digest;
+    if (els.infoLabel) els.infoLabel.textContent = d.title || '核心考点摘录';
+    if (els.subLabel) els.subLabel.textContent = `Stage ${d.stage || '--'} · 30秒核心摘录 · 点右上角切原书PDF`;
+  }
 }
 
-function renderGuideBar() {
-  if (!els.guideBar) return;
-  const ctx = state.guideContext;
-  if (!ctx) {
-    els.guideBar.classList.add('hidden');
-    els.guideBar.innerHTML = '';
+function renderDigestView() {
+  if (!els.digestView) return;
+  const payload = state.digestPayload;
+  if (!payload || !payload.digest) {
+    els.digestView.innerHTML = '';
     return;
   }
-  els.guideBar.classList.remove('hidden');
-  els.guideBar.classList.toggle('collapsed', state.guideCollapsed);
+  const d = payload.digest;
+  const rules = Array.isArray(d.rules) ? d.rules : [];
+  const cmp = d.good_vs_bad || null;
+  const vizId = payload.visualizerId || d.visualizer_id || null;
+  const refs = Array.isArray(payload.pdfRefs) ? payload.pdfRefs : [];
 
-  const curRects = state.pageHighlights.get(state.page) || [];
-  const hlCount = curRects.length;
-  const isTb = isTextbookFile(state.file);
-  const sec = isTb ? findTextbookSectionRange(state.page) : null;
-  const kws = Array.isArray(ctx.keywords) ? ctx.keywords : [];
+  const refsHtml = refs.map((r, idx) => {
+    const isExam = r.kind === 'exam' || String(r.file || '').includes('/exams/');
+    const icon = isExam ? '📝' : (String(r.file || '').includes('/slides/') ? '📑' : '📖');
+    return `<button type="button" class="btn btn-sm" data-digest-open-pdf="${idx}">${icon} ${escHtml(r.label || getFileName(r.file))}</button>`;
+  }).join('');
 
-  const hlBtnHtml = hlCount > 0
-    ? `<button type="button" class="btn btn-sm btn-primary" data-guide-next-hl="1" title="滚动定位到本页下一个高亮处">定位高亮 (${Math.max(1, state.curHighlightIdx + 1)}/${hlCount})</button>`
-    : '';
+  els.digestView.innerHTML = `
+    <div class="digest-card">
+      <div class="digest-kicker tabular">CORE DIGEST // STAGE ${escHtml(d.stage || '--')}${payload.qid ? ` · ${escHtml(payload.qid)}` : ''}</div>
+      <h3 class="digest-title">${escHtml(d.title)}</h3>
 
-  const secHtml = sec
-    ? `<div class="pdf-guide-sec-row tabular">
-        <span>所在小节：<strong>${escHtml(sec.title)}</strong> (P.${sec.startPage}${sec.endPage > sec.startPage ? `–${sec.endPage}` : ''})</span>
-        ${sec.startPage !== state.page ? `<button type="button" class="btn btn-sm" data-guide-jump="${sec.startPage}">本节首页</button>` : ''}
-        ${sec.nextPage ? `<button type="button" class="btn btn-sm" data-guide-jump="${sec.nextPage}">下节 P.${sec.nextPage}</button>` : ''}
-      </div>`
-    : '';
+      ${payload.applyTip ? `<div class="digest-apply-box">
+        <strong>🎯 套用到本题：</strong>${renderInlineMdLight(payload.applyTip)}
+      </div>` : ''}
 
-  const altSlideHtml = (isTb && ctx.altSlideRef && ctx.altSlideRef.file)
-    ? `<button type="button" class="btn btn-sm btn-primary" data-guide-open-slide="1" title="课件含电子文字层，可直接页内荧光高亮定位">⚡ 换看对应课件（可页内高亮）</button>`
-    : '';
+      <div class="digest-sec-lbl">01 一句话人话理解</div>
+      <div class="digest-oneliner">${renderInlineMdLight(d.one_liner || '')}</div>
 
-  const kwHtml = kws.length
-    ? `<div class="pdf-guide-kw-row">
-        <span class="muted" style="font-weight:700;">${isTb ? '本页重点盯紧：' : '页内高亮词：'}</span>
-        ${kws.map((kw) => `<button type="button" class="pdf-kw-chip ${state.activeHighlightKw === kw ? 'active' : ''}" data-guide-kw="${escHtml(kw)}">${escHtml(kw)}</button>`).join('')}
-        ${altSlideHtml}
-      </div>`
-    : (altSlideHtml ? `<div class="pdf-guide-kw-row">${altSlideHtml}</div>` : '');
+      ${rules.length ? `<div class="digest-sec-lbl">02 考场死记规则</div>
+      <ul class="digest-rules">
+        ${rules.map((r) => `<li>${renderInlineMdLight(r)}</li>`).join('')}
+      </ul>` : ''}
 
-  els.guideBar.innerHTML = `
-    <div class="pdf-guide-top">
-      <span class="pdf-guide-badge">🎯 本题重点定位 · ${escHtml(ctx.title || ctx.qid || '')}</span>
-      <div class="pdf-guide-top-actions">
-        ${hlBtnHtml}
-        <button type="button" class="btn btn-sm" data-guide-toggle="1">${state.guideCollapsed ? '展开重点' : '收起'}</button>
-        <button type="button" class="btn btn-sm" data-guide-close="1" title="关闭重点定位条">×</button>
-      </div>
-    </div>
-    <div class="pdf-guide-body">
-      ${ctx.summary ? `<div class="pdf-guide-point"><strong>看书目标：</strong>${renderInlineCode(ctx.summary)}</div>` : ''}
-      ${secHtml}
-      ${kwHtml}
+      ${d.mini_code ? `<div class="digest-sec-lbl">03 极简核心代码</div>
+      <pre class="digest-code"><code>${escHtml(d.mini_code)}</code></pre>` : ''}
+
+      <button type="button" class="btn btn-sm ${payload.deepOpen ? 'btn-primary' : ''} digest-deep-toggle" data-digest-deep="1">
+        ${payload.deepOpen ? '▲ 收起完整原理与正误对比' : '▼ 没懂？展开完整原理与正误对比'}
+      </button>
+
+      ${payload.deepOpen ? `<div class="digest-deep-panel">
+        ${d.deep_principle ? `<div>
+          <div class="digest-sec-lbl" style="margin-top:0;">完整底层原理与考法拆解</div>
+          <div class="digest-principle">${renderInlineMdLight(d.deep_principle)}</div>
+        </div>` : ''}
+
+        ${cmp ? `<div>
+          <div class="digest-sec-lbl" style="margin-top:0;">正误写法直观对比</div>
+          <div class="digest-compare-grid">
+            <div class="digest-cmp-box is-good">
+              <div class="digest-cmp-tag">✓ 正确写法 / 结论</div>
+              <div><code>${escHtml(cmp.good || '')}</code></div>
+            </div>
+            <div class="digest-cmp-box is-bad">
+              <div class="digest-cmp-tag">✗ 常见错误 / 误区</div>
+              <div><code>${escHtml(cmp.bad || '')}</code></div>
+            </div>
+            ${cmp.why ? `<div class="digest-cmp-why"><strong>原因：</strong>${renderInlineMdLight(cmp.why)}</div>` : ''}
+          </div>
+        </div>` : ''}
+
+        ${vizId && typeof state.mountVisualizer === 'function' ? `<div>
+          <button type="button" class="btn btn-sm ${payload.vizOpen ? 'btn-primary' : ''}" data-digest-viz="1">
+            ${payload.vizOpen ? '收起交互图解' : '⚡ 呼出本考点交互图解'}
+          </button>
+          ${payload.vizOpen ? `<div class="digest-inline-viz" id="digestInlineVizMount"></div>` : ''}
+        </div>` : ''}
+      </div>` : ''}
+
+      ${refsHtml ? `<div class="digest-foot-refs">
+        <span class="muted" style="font-size:0.78em;font-weight:700;width:100%;">需要核对原书/课件原话？点下方直达精准页码：</span>
+        ${refsHtml}
+      </div>` : ''}
     </div>
   `;
+
+  if (payload.deepOpen && payload.vizOpen && vizId && typeof state.mountVisualizer === 'function') {
+    const mountEl = document.getElementById('digestInlineVizMount');
+    if (mountEl) state.mountVisualizer(mountEl, vizId);
+  }
 }
 
-async function applyPageHighlights(pageObj, viewport, containerEl, pageNum, token) {
-  if (!containerEl || !pageObj || !viewport) return;
-  containerEl.querySelectorAll('.pdf-hl-layer').forEach((el) => el.remove());
-  state.pageHighlights.delete(pageNum);
-
-  const ctx = state.guideContext;
-  const kws = state.activeHighlightKw
-    ? [state.activeHighlightKw]
-    : (Array.isArray(ctx?.keywords) ? ctx.keywords : []);
-  if (!kws.length) {
-    if (pageNum === state.page) renderGuideBar();
+async function switchDrawerTab(nextTab, specificRef = null) {
+  if (nextTab === 'digest') {
+    if (!state.digestPayload?.digest) return;
+    state.drawerTab = 'digest';
+    syncDrawerTabUI();
+    renderDigestView();
     return;
   }
-
-  try {
-    const tc = await pageObj.getTextContent();
-    if (token !== state.loadToken) return;
-    if (!tc || !Array.isArray(tc.items) || tc.items.length === 0) {
-      if (pageNum === state.page) renderGuideBar();
-      return;
-    }
-
-    const lowerKws = kws.map((k) => String(k || '').trim().toLowerCase()).filter((k) => k.length >= 2);
-    if (!lowerKws.length) return;
-
-    const layer = document.createElement('div');
-    layer.className = 'pdf-hl-layer';
-    const rects = [];
-
-    for (const item of tc.items) {
-      const s = String(item.str || '').trim();
-      if (!s) continue;
-      const sl = s.toLowerCase();
-      if (!lowerKws.some((kw) => sl.includes(kw))) continue;
-
-      const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
-      const fontH = Math.hypot(tx[2], tx[3]) || Math.abs(tx[0]) || 12;
-      const w = Math.max(16, (item.width || 0) * viewport.scale);
-      const left = tx[4];
-      const top = tx[5] - fontH * 0.88;
-
-      const box = document.createElement('div');
-      box.className = 'pdf-hl-rect';
-      box.style.left = `${Math.max(0, left - 2)}px`;
-      box.style.top = `${Math.max(0, top - 2)}px`;
-      box.style.width = `${w + 4}px`;
-      box.style.height = `${fontH + 4}px`;
-      layer.appendChild(box);
-      rects.push(box);
-    }
-
-    if (rects.length > 0) {
-      containerEl.appendChild(layer);
-      state.pageHighlights.set(pageNum, rects);
-      if (pageNum === state.page) {
-        state.curHighlightIdx = 0;
-        rects[0].classList.add('current');
-      }
-    }
-    if (pageNum === state.page) renderGuideBar();
-  } catch {
-    // Ignore text layer errors on malformed PDFs
+  state.drawerTab = 'pdf';
+  syncDrawerTabUI();
+  const ref = specificRef || state.digestPayload?.defaultPdfRef || state.digestPayload?.pdfRefs?.[0] || null;
+  if (ref && ref.file) {
+    await openPdf({
+      file: ref.file,
+      page: Number(ref.page || ref.pdf_page || 1) || 1,
+      printedPage: ref.printed_page ?? null,
+      label: ref.label || getFileName(ref.file),
+      keepDigest: true,
+    });
+  } else if (state.file) {
+    updateHeaderInfo();
   }
-}
-
-function jumpToNextHighlight() {
-  const rects = state.pageHighlights.get(state.page) || [];
-  if (!rects.length) return;
-  rects.forEach((r) => r.classList.remove('current'));
-  state.curHighlightIdx = (state.curHighlightIdx + 1) % rects.length;
-  const target = rects[state.curHighlightIdx];
-  if (target) {
-    target.classList.add('current');
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-  renderGuideBar();
 }
 
 function updateHeaderInfo() {
@@ -374,9 +344,6 @@ function updateHeaderInfo() {
   if (els.protoFallbackLink) {
     els.protoFallbackLink.href = dlUrl;
     els.protoFallbackLink.setAttribute('download', getFileName(state.file));
-  }
-  if (state.guideContext) {
-    renderGuideBar();
   }
 }
 
@@ -790,7 +757,6 @@ async function renderScrollSlot(pageNum) {
     slot.innerHTML = '';
     slot.appendChild(canvas);
     state.slotRenderedScale.set(pageNum, sk);
-    applyPageHighlights(pageObj, viewport, slot, pageNum, token);
 
     if (pageNum === state.page) {
       setLoading(false);
@@ -926,7 +892,6 @@ async function renderSinglePage() {
       state.renderTask = null;
       setLoading(false);
       els.canvasWrap.scrollTop = 0;
-      applyPageHighlights(pageObj, viewport, els.singleStage, pageNum, token);
       schedulePrerenderNeighbors(pageNum, token);
     }
   } catch (err) {
@@ -1171,7 +1136,36 @@ async function loadDocument(filePath, targetPage) {
 }
 
 /* ---------------- Public API ---------------- */
-export async function openPdf({ file, page = 1, printedPage = null, label = '', context = undefined } = {}) {
+export function openDigest({ qid = '', digest = null, applyTip = '', visualizerId = null, pdfRefs = [], defaultPdfRef = null } = {}) {
+  if (!digest) return;
+  const wasOpen = state.isOpen;
+  state.digestPayload = {
+    qid,
+    digest,
+    applyTip,
+    visualizerId,
+    pdfRefs: Array.isArray(pdfRefs) ? pdfRefs : [],
+    defaultPdfRef: defaultPdfRef || (Array.isArray(pdfRefs) && pdfRefs[0]) || null,
+    deepOpen: false,
+    vizOpen: false,
+  };
+  state.drawerTab = 'digest';
+  state.isOpen = true;
+  setHudHidden(false);
+  if (els.drawer) {
+    els.drawer.classList.add('open');
+    els.drawer.setAttribute('aria-hidden', 'false');
+  }
+  document.body.classList.add('pdf-open');
+  if (!wasOpen && typeof state.onOpenChange === 'function') {
+    state.onOpenChange(true, { mode: 'digest', qid });
+  }
+  syncDrawerTabUI();
+  renderDigestView();
+  if (els.digestView) els.digestView.scrollTop = 0;
+}
+
+export async function openPdf({ file, page = 1, printedPage = null, label = '', keepDigest = false } = {}) {
   if (!file) return;
   const wasOpen = state.isOpen;
   const sameFile = state.file === file && state.pdfDoc;
@@ -1181,12 +1175,10 @@ export async function openPdf({ file, page = 1, printedPage = null, label = '', 
     ? Number(printedPage)
     : null;
 
-  if (context !== undefined) {
-    state.guideContext = context;
-    state.guideCollapsed = false;
-    state.activeHighlightKw = '';
-    state.curHighlightIdx = -1;
+  if (!keepDigest) {
+    state.digestPayload = null;
   }
+  state.drawerTab = 'pdf';
 
   state.isOpen = true;
   setHudHidden(false);
@@ -1199,17 +1191,16 @@ export async function openPdf({ file, page = 1, printedPage = null, label = '', 
     state.onOpenChange(true, { file: state.file, page });
   }
 
+  syncDrawerTabUI();
+
   if (sameFile) {
     state.page = Math.max(1, Math.min(state.totalPages || 1, Number(page) || 1));
     updateHeaderInfo();
-    renderGuideBar();
     await renderActiveView({ rebuildSlots: false, jumpToTarget: true });
   } else {
     state.page = Math.max(1, Number(page) || 1);
     state.totalPages = 0;
-    state.pageHighlights.clear();
     updateHeaderInfo();
-    renderGuideBar();
     await loadDocument(file, state.page);
   }
 }
@@ -1298,7 +1289,8 @@ export function jumpPdfPage(targetPage, printedPage = null) {
 /* ---------------- Initialization & Gestures ---------------- */
 export function initPdfDrawer(options = {}) {
   state.getTextbookToc = options.getTextbookToc || state.getTextbookToc;
-  state.getQuestionContext = options.getQuestionContext || null;
+  state.getQuestionDigest = options.getQuestionDigest || null;
+  state.mountVisualizer = options.mountVisualizer || null;
   state.onOpenChange = options.onOpenChange || null;
   state.onTocChange = options.onTocChange || null;
   state.onFullscreenChange = options.onFullscreenChange || null;
@@ -1306,7 +1298,10 @@ export function initPdfDrawer(options = {}) {
 
   els = {
     drawer: document.getElementById('pdfDrawer'),
-    guideBar: document.getElementById('pdfGuideBar'),
+    viewTabs: document.getElementById('pdfViewTabs'),
+    hdrActions: document.getElementById('pdfHdrActions'),
+    digestView: document.getElementById('pdfDigestView'),
+    drawerBody: document.getElementById('pdfDrawerBody'),
     btnBack: document.getElementById('pdfBtnBack'),
     infoLabel: document.getElementById('pdfInfoLabel'),
     subLabel: document.getElementById('pdfSubLabel'),
@@ -1615,71 +1610,55 @@ export function initPdfDrawer(options = {}) {
     }, { passive: true });
   }
 
-  // Guide bar delegation (toggle, close, section jump, slide switch, keyword highlight)
-  if (els.guideBar) {
-    els.guideBar.addEventListener('click', (e) => {
-      if (e.target.closest('[data-guide-toggle]')) {
-        state.guideCollapsed = !state.guideCollapsed;
-        renderGuideBar();
+  // Dual-tab header switcher: 核心摘录 | 原书PDF
+  if (els.viewTabs) {
+    els.viewTabs.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-drawer-tab]');
+      if (!tabBtn) return;
+      switchDrawerTab(tabBtn.dataset.drawerTab);
+    });
+  }
+
+  // Core Digest view interactions (Layer 2 toggle, inline visualizer, jump to specific PDF ref)
+  if (els.digestView) {
+    els.digestView.addEventListener('click', (e) => {
+      if (!state.digestPayload) return;
+      if (e.target.closest('[data-digest-deep]')) {
+        state.digestPayload.deepOpen = !state.digestPayload.deepOpen;
+        renderDigestView();
         return;
       }
-      if (e.target.closest('[data-guide-close]')) {
-        state.guideContext = null;
-        state.activeHighlightKw = '';
-        state.pageHighlights.clear();
-        document.querySelectorAll('.pdf-hl-layer').forEach((el) => el.remove());
-        renderGuideBar();
+      if (e.target.closest('[data-digest-viz]')) {
+        state.digestPayload.vizOpen = !state.digestPayload.vizOpen;
+        renderDigestView();
         return;
       }
-      if (e.target.closest('[data-guide-next-hl]')) {
-        jumpToNextHighlight();
-        return;
-      }
-      const jumpBtn = e.target.closest('[data-guide-jump]');
-      if (jumpBtn) {
-        const p = parseInt(jumpBtn.dataset.guideJump || '1', 10);
-        if (p >= 1) jumpPdfPage(p);
-        return;
-      }
-      if (e.target.closest('[data-guide-open-slide]')) {
-        const alt = state.guideContext?.altSlideRef;
-        if (alt && alt.file) {
-          openPdf({
-            file: alt.file,
-            page: Number(alt.page || 1) || 1,
-            label: alt.label || getFileName(alt.file),
-            context: state.guideContext,
-          });
+      const pdfBtn = e.target.closest('[data-digest-open-pdf]');
+      if (pdfBtn) {
+        const idx = Number(pdfBtn.dataset.digestOpenPdf);
+        const ref = state.digestPayload.pdfRefs[idx];
+        if (ref && ref.file) {
+          switchDrawerTab('pdf', ref);
         }
-        return;
-      }
-      const kwBtn = e.target.closest('[data-guide-kw]');
-      if (kwBtn) {
-        const kw = kwBtn.dataset.guideKw || '';
-        state.activeHighlightKw = state.activeHighlightKw === kw ? '' : kw;
-        state.curHighlightIdx = -1;
-        // Re-apply highlights on currently rendered page(s)
-        if (state.pdfDoc) {
-          const curToken = state.loadToken;
-          state.pdfDoc.getPage(state.page).then((pageObj) => {
-            if (curToken !== state.loadToken) return;
-            const renderScale = state.zoomMode === 'fit'
-              ? getFitScale(pageObj.getViewport({ scale: 1 }).width)
-              : state.scale;
-            const vp = pageObj.getViewport({ scale: renderScale });
-            const targetEl = state.mode === 'scroll'
-              ? state.slotElements.get(state.page)
-              : els.singleStage;
-            if (targetEl) applyPageHighlights(pageObj, vp, targetEl, state.page, curToken);
-          }).catch(() => {});
-        }
-        renderGuideBar();
       }
     });
   }
 
-  // Global delegation for any .pdf-chip[data-pdf-file]
+  // Global delegation for .pdf-chip[data-pdf-file] and [data-open-digest]
   document.addEventListener('click', (e) => {
+    const digestTrigger = e.target.closest('[data-open-digest]');
+    if (digestTrigger) {
+      const qid = digestTrigger.dataset.openDigest;
+      if (qid && typeof state.getQuestionDigest === 'function') {
+        const payload = state.getQuestionDigest(qid, null);
+        if (payload && payload.digest) {
+          e.preventDefault();
+          openDigest(payload);
+          return;
+        }
+      }
+    }
+
     const chip = e.target.closest('.pdf-chip[data-pdf-file], [data-pdf-file]');
     if (!chip) return;
     const file = chip.dataset.pdfFile;
@@ -1688,11 +1667,20 @@ export function initPdfDrawer(options = {}) {
     const page = parseInt(chip.dataset.pdfPage || '1', 10) || 1;
     const printedPage = chip.dataset.pdfPrintedPage ? parseInt(chip.dataset.pdfPrintedPage, 10) : null;
     const label = chip.dataset.pdfLabel || chip.textContent.trim();
+
+    // If clicked a textbook/slide chip on a question card, open Core Digest first (with 1-click 原书PDF tab!)
     const qid = chip.dataset.pdfQid || chip.closest('[data-qid]')?.dataset.qid || '';
-    const context = qid && typeof state.getQuestionContext === 'function'
-      ? state.getQuestionContext(qid)
-      : null;
-    openPdf({ file, page, printedPage, label, context });
+    const isExamPdf = file.includes('/exams/') || /原卷/.test(label);
+    const isTextbookOrSlide = file.includes('/textbook/') || file.includes('/slides/');
+    if (qid && isTextbookOrSlide && !isExamPdf && typeof state.getQuestionDigest === 'function') {
+      const payload = state.getQuestionDigest(qid, { file, page, printed_page: printedPage, label });
+      if (payload && payload.digest) {
+        openDigest(payload);
+        return;
+      }
+    }
+
+    openPdf({ file, page, printedPage, label, keepDigest: false });
   });
 
   // Keyboard shortcuts

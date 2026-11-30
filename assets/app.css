@@ -1866,97 +1866,177 @@ body.pdf-fullscreen {
   font-size: 0.82em;
 }
 
-/* Contextual Textbook/Slide Key-Point Guide Bar (Problem 3) */
-.pdf-guide-bar {
+/* Dual-Tab Right Drawer: Core Digest View (30s Quick Card + Progressive Deep Principle) */
+.pdf-view-tabs {
   flex-shrink: 0;
-  border-bottom: 1px solid var(--border-strong);
+}
+.pdf-view-tabs .seg-btn {
+  padding: 3px 8px;
+  font-size: 0.78em;
+  min-height: 28px;
+}
+
+.digest-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 28px;
   background: var(--bg);
-  font-size: 0.84em;
-}
-.pdf-guide-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  background: var(--accent-soft);
-  border-bottom: 1px solid var(--border);
-}
-.pdf-guide-badge {
-  font-weight: 800;
-  color: var(--accent-ink);
-  font-size: 0.92em;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pdf-guide-top-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.pdf-guide-body {
-  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
+  gap: 12px;
 }
-.pdf-guide-bar.collapsed .pdf-guide-body { display: none; }
-.pdf-guide-point {
+
+.digest-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+}
+.digest-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.74em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.digest-title {
+  font-size: 1.12em;
+  font-weight: 800;
+  line-height: 1.35;
+  margin: 0 0 10px;
+}
+.digest-apply-box {
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 0.9em;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.digest-apply-box strong { color: var(--accent-ink); }
+
+.digest-sec-lbl {
+  font-size: 0.78em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 12px 0 6px;
+}
+.digest-oneliner {
+  font-size: 0.96em;
+  font-weight: 600;
+  line-height: 1.6;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-left: 3px solid var(--border-strong);
+}
+.digest-rules {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.91em;
+  line-height: 1.6;
+}
+.digest-rules li { margin-bottom: 6px; }
+.digest-code {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  font-family: var(--font-mono);
+  font-size: 0.84em;
   line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.digest-deep-toggle {
+  width: 100%;
+  justify-content: center;
+  margin-top: 12px;
+}
+.digest-deep-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.digest-principle {
+  font-size: 0.9em;
+  line-height: 1.65;
   color: var(--ink);
 }
-.pdf-guide-point strong { color: var(--accent-ink); }
-.pdf-guide-sec-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9em;
-  color: var(--muted);
+.digest-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
 }
-.pdf-guide-kw-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-.pdf-kw-chip {
-  padding: 1px 7px;
-  border: 1px solid var(--warn);
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-family: var(--font-mono);
+.digest-cmp-box {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
   font-size: 0.86em;
-  font-weight: 700;
+  line-height: 1.5;
 }
-.pdf-kw-chip.active {
-  background: var(--warn);
+.digest-cmp-box.is-good { border-left: 3px solid var(--ok); background: var(--ok-soft); }
+.digest-cmp-box.is-bad { border-left: 3px solid var(--bad); background: var(--bad-soft); }
+.digest-cmp-tag {
+  font-weight: 800;
+  font-size: 0.85em;
+  margin-bottom: 3px;
+}
+.digest-cmp-box.is-good .digest-cmp-tag { color: var(--ok); }
+.digest-cmp-box.is-bad .digest-cmp-tag { color: var(--bad); }
+.digest-cmp-why {
+  font-size: 0.84em;
+  color: var(--muted);
+  padding: 6px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.digest-inline-viz {
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.digest-foot-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Focus Mode Compact Header (prevents filter wall from pushing question off-screen in split-screen) */
+.pane-quiz-focus-compact .stage-quiz-banner,
+.pane-quiz-focus-compact .quiz-controls-shell {
+  display: none;
+}
+.pane-quiz-focus-compact.show-focus-controls .stage-quiz-banner,
+.pane-quiz-focus-compact.show-focus-controls .quiz-controls-shell {
+  display: flex;
+}
+.pane-quiz-focus-compact.show-focus-controls .quiz-controls-shell {
+  display: flex;
+  flex-direction: column;
+}
+.btn-digest-cta {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+.btn-digest-cta:hover {
+  background: var(--accent);
   color: #fff;
-}
-.pdf-hl-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-}
-.pdf-hl-rect {
-  position: absolute;
-  background: rgba(255, 213, 0, 0.36);
-  border: 1.5px solid rgba(225, 37, 27, 0.78);
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
-}
-.pdf-hl-rect.current {
-  background: rgba(225, 37, 27, 0.24);
-  border: 2px solid var(--accent);
 }
 
 .pdf-drawer-body {

@@ -185,10 +185,14 @@
             <div class="pdf-doc-title" id="pdfInfoLabel">未打开文档</div>
             <div class="pdf-doc-sub tabular" id="pdfSubLabel">P.1 / --</div>
           </div>
-          <button type="button" class="btn btn-sm btn-danger pdf-close-x" id="pdfBtnClose" title="关闭阅读器 (Esc)" aria-label="关闭阅读器">×</button>
+          <div class="seg-group pdf-view-tabs hidden" id="pdfViewTabs" role="tablist" aria-label="右屏视图切换">
+            <button type="button" class="seg-btn active" data-drawer-tab="digest">核心摘录</button>
+            <button type="button" class="seg-btn" data-drawer-tab="pdf">原书PDF</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger pdf-close-x" id="pdfBtnClose" title="关闭右屏 (Esc)" aria-label="关闭右屏">×</button>
         </div>
 
-        <div class="pdf-hdr-actions">
+        <div class="pdf-hdr-actions" id="pdfHdrActions">
           <button type="button" class="btn btn-sm" id="pdfBtnToc" title="切换李青教材目录" hidden>目录</button>
           <button type="button" class="btn btn-sm" id="pdfBtnMode" title="切换连续滚动 / 单页专注模式">连续</button>
           <button type="button" class="btn btn-sm" id="pdfBtnFullscreen" title="切换全屏沉浸阅读">全屏</button>
@@ -205,10 +209,10 @@
         <a id="pdfProtoFallbackLink" href="#" download class="btn btn-sm" style="margin-top:8px;">下载当前 PDF 用系统阅读器打开</a>
       </div>
 
-      <!-- 本题原书/课件重点定位导读条 -->
-      <div class="pdf-guide-bar hidden" id="pdfGuideBar" aria-label="本题原书重点定位"></div>
+      <!-- 核心考点精摘视图（默认先看精摘，一键切回原书PDF） -->
+      <div class="digest-view hidden" id="pdfDigestView" aria-label="核心考点摘录"></div>
 
-      <div class="pdf-drawer-body">
+      <div class="pdf-drawer-body" id="pdfDrawerBody">
         <div class="pdf-toc-panel hidden" id="pdfTocPanel">
           <div class="pdf-toc-head">
             <div class="pdf-toc-head-row">
