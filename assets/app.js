@@ -410,6 +410,55 @@ function renderInlineMd(str) {
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
 }
 
+function scrollWorkspaceTop() {
+  const mw = document.getElementById('mainWrap');
+  if (mw) mw.scrollTo({ top: 0, behavior: 'instant' });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function buildQuestionPdfContext(qid) {
+  const q = app.data.questionById.get(qid);
+  if (!q) return null;
+  const subs = (q.subtopics || []).filter(Boolean);
+  const title = subs.slice(0, 2).join(' · ') || q.cluster_label || q.id;
+  const summary = q.hint2 || q.hint1 || '';
+
+  const kwSet = new Set();
+  // 1. Short subtopics (2..10 chars)
+  subs.forEach((s) => {
+    const clean = String(s).trim();
+    if (clean.length >= 2 && clean.length <= 10) kwSet.add(clean);
+  });
+  // 2. Backtick code tokens in hint2 / hint1 / answer
+  const textPool = `${q.hint2 || ''} ${q.hint1 || ''}`;
+  for (const m of textPool.matchAll(/`([^`\n]{2,18})`/g)) {
+    const tok = m[1].trim();
+    if (tok && !/^[0-9\s]+$/.test(tok)) kwSet.add(tok);
+  }
+  // 3. Common C++ OOP anchor terms present in stem/hint2
+  const hay = `${q.stem_html || ''} ${q.hint2 || ''} ${subs.join(' ')}`;
+  const cppTerms = [
+    'virtual', 'static', 'const', 'friend', 'template', 'operator', 'this',
+    'delete', 'new', 'public', 'private', 'protected',
+    '析构函数', '构造函数', '拷贝构造', '深拷贝', '虚函数', '纯虚函数',
+    '抽象类', '虚析构', '静态成员', '友元', '运算符重载', '初始化列表', '动态联编',
+  ];
+  for (const term of cppTerms) {
+    if (kwSet.size >= 6) break;
+    if (hay.includes(term)) kwSet.add(term);
+  }
+
+  const refs = normalizePdfRefs(q.refs);
+  const altSlideRef = refs.find((r) => r.kind === 'slide' || String(r.file || '').includes('/slides/')) || null;
+
+  return {
+    qid: q.id,
+    title,
+    summary,
+    keywords: Array.from(kwSet).slice(0, 6),
+    altSlideRef,
+  };
+}
 function showToast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
@@ -817,7 +866,7 @@ function switchTab(tabName, { recordHistory = true } = {}) {
   syncTabActiveClasses(tabName);
   renderCurrentTab();
   updateTopbarChrome();
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  scrollWorkspaceTop();
 }
 
 function renderCurrentTab() {
@@ -1203,16 +1252,21 @@ function getFilteredQuestions() {
   });
 }
 
-function getActiveQuickChip() {
+function isQuickChipActive(kind) {
   const f = app.ui.quizFilter;
-  if (f.qids && f.qids.length) return 'stage';
-  if (f.status === 'high_freq' && f.era === 'all') return 'high_freq';
-  if (f.status === 'wrong' && f.era === 'all') return 'wrong';
-  if (f.status === 'todo' && f.era === 'all') return 'todo';
-  if (f.status === 'starred' && f.era === 'all') return 'starred';
-  if (f.era === 'OOP_recent' && f.status === 'all') return 'oop_recent';
-  if (f.era === 'all' && f.status === 'all' && f.topic === 'all' && f.qtype === 'all' && f.exam === 'all') return 'all';
-  return 'custom';
+  if (kind === 'all') {
+    return (
+      !(Array.isArray(f.qids) && f.qids.length) &&
+      f.era === 'all' &&
+      f.status === 'all' &&
+      f.topic === 'all' &&
+      f.qtype === 'all' &&
+      f.exam === 'all'
+    );
+  }
+  if (kind === 'oop_recent') return f.era === 'OOP_recent';
+  if (['high_freq', 'wrong', 'todo', 'starred'].includes(kind)) return f.status === kind;
+  return false;
 }
 
 function countAdvancedFilters() {
@@ -1223,6 +1277,47 @@ function countAdvancedFilters() {
   if (f.exam !== 'all') c += 1;
   if (f.era === 'CPP2_early') c += 1;
   return c;
+}
+
+function renderActiveFilterPills() {
+  const host = document.getElementById('qfActiveFilters');
+  if (!host) return;
+  const f = app.ui.quizFilter;
+  const pills = [];
+  if (Array.isArray(f.qids) && f.qids.length) {
+    pills.push({ key: 'qids', label: `范围: ${f.stageLabel || '课程关联真题'}` });
+  }
+  if (f.qtype !== 'all') {
+    pills.push({ key: 'qtype', label: `题型: ${TYPE_LABELS[f.qtype] || f.qtype}` });
+  }
+  if (f.exam !== 'all') {
+    pills.push({ key: 'exam', label: `试卷: ${f.exam}` });
+  }
+  if (f.topic !== 'all') {
+    pills.push({ key: 'topic', label: `专题: ${f.topic}` });
+  }
+  if (f.era !== 'all') {
+    pills.push({ key: 'era', label: f.era === 'OOP_recent' ? '时代: 近10年OOP' : '时代: 早期CPP2' });
+  }
+  if (f.status !== 'all') {
+    const statusMap = { todo: '仅未做', wrong: '仅错题本', starred: '仅收藏', high_freq: '高频必考' };
+    pills.push({ key: 'status', label: `状态: ${statusMap[f.status] || f.status}` });
+  }
+  if ((f.search || '').trim()) {
+    pills.push({ key: 'search', label: `关键词: ${(f.search || '').trim().slice(0, 16)}` });
+  }
+
+  if (!pills.length) {
+    host.innerHTML = '';
+    host.classList.add('hidden');
+    return;
+  }
+  host.classList.remove('hidden');
+  host.innerHTML = `
+    <span class="active-filter-lbl">已叠加：</span>
+    ${pills.map((p) => `<button type="button" class="active-filter-pill" data-clear-filter="${escHtml(p.key)}" title="点击移除此筛选">${escHtml(p.label)} <span aria-hidden="true">×</span></button>`).join('')}
+    ${pills.length >= 2 ? `<button type="button" class="active-filter-clear" id="btnClearAllFiltersInline">清空全部</button>` : ''}
+  `;
 }
 
 function normalizeCppToken(str) {
@@ -1858,9 +1953,8 @@ function renderQuizListOnly() {
 
 function syncQuizFilterControls() {
   const f = app.ui.quizFilter;
-  const activeChip = getActiveQuickChip();
   document.querySelectorAll('[data-qchip]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.qchip === activeChip);
+    btn.classList.toggle('active', isQuickChipActive(btn.dataset.qchip));
   });
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('qfTopic', f.topic);
@@ -1880,6 +1974,7 @@ function syncQuizFilterControls() {
   document.querySelectorAll('[data-study-mode]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.studyMode === app.ui.quizStudyMode);
   });
+  renderActiveFilterPills();
 }
 
 function renderQuiz() {
@@ -1901,7 +1996,6 @@ function renderQuiz() {
   const topics = Array.from(topicsSet).sort();
   const exams = Array.from(examsSet).sort().reverse();
   const f = app.ui.quizFilter;
-  const activeChip = getActiveQuickChip();
   const advCnt = countAdvancedFilters();
 
   const stageBannerHtml = Array.isArray(f.qids) && f.qids.length
@@ -1916,13 +2010,13 @@ function renderQuiz() {
     ${stageBannerHtml}
 
     <div class="quiz-controls-shell">
-      <div class="chip-rail" role="tablist" aria-label="快捷筛选">
-        <button type="button" class="chip-btn ${activeChip === 'all' ? 'active' : ''}" data-qchip="all">全部 (${all.length})</button>
-        <button type="button" class="chip-btn ${activeChip === 'oop_recent' ? 'active' : ''}" data-qchip="oop_recent">近10年OOP</button>
-        <button type="button" class="chip-btn ${activeChip === 'high_freq' ? 'active' : ''}" data-qchip="high_freq">高频必考</button>
-        <button type="button" class="chip-btn ${activeChip === 'wrong' ? 'active' : ''}" data-qchip="wrong">错题本</button>
-        <button type="button" class="chip-btn ${activeChip === 'todo' ? 'active' : ''}" data-qchip="todo">未做</button>
-        <button type="button" class="chip-btn ${activeChip === 'starred' ? 'active' : ''}" data-qchip="starred">收藏</button>
+      <div class="chip-rail" role="tablist" aria-label="快捷筛选（支持叠加）">
+        <button type="button" class="chip-btn ${isQuickChipActive('all') ? 'active' : ''}" data-qchip="all">全部 (${all.length})</button>
+        <button type="button" class="chip-btn ${isQuickChipActive('oop_recent') ? 'active' : ''}" data-qchip="oop_recent">近10年OOP</button>
+        <button type="button" class="chip-btn ${isQuickChipActive('high_freq') ? 'active' : ''}" data-qchip="high_freq">高频必考</button>
+        <button type="button" class="chip-btn ${isQuickChipActive('wrong') ? 'active' : ''}" data-qchip="wrong">错题本</button>
+        <button type="button" class="chip-btn ${isQuickChipActive('todo') ? 'active' : ''}" data-qchip="todo">未做</button>
+        <button type="button" class="chip-btn ${isQuickChipActive('starred') ? 'active' : ''}" data-qchip="starred">收藏</button>
       </div>
 
       <div class="quiz-search-row">
@@ -1940,6 +2034,8 @@ function renderQuiz() {
         </div>
         <span class="tag tag-dark tabular" id="qfHitCount">--</span>
       </div>
+
+      <div class="active-filter-bar hidden" id="qfActiveFilters"></div>
 
       <div class="quiz-adv-drawer ${app.ui.quizAdvOpen ? '' : 'hidden'}" id="qfAdvancedDrawer">
         <div class="filter-grid">
@@ -2003,6 +2099,7 @@ function renderQuiz() {
         app.ui.quizFilter.search = val;
         app.ui.quizPage = 1;
         app.ui.quizFocusIdx = 0;
+        renderActiveFilterPills();
         renderQuizListOnly();
       }, 180);
     });
@@ -2013,8 +2110,6 @@ function renderQuiz() {
     if (!el) return;
     el.addEventListener('change', (e) => {
       app.ui.quizFilter[key] = e.target.value;
-      app.ui.quizFilter.qids = null;
-      app.ui.quizFilter.stageLabel = '';
       app.ui.quizPage = 1;
       app.ui.quizFocusIdx = 0;
       syncQuizFilterControls();
@@ -2027,6 +2122,7 @@ function renderQuiz() {
   bindSel('qfExam', 'exam');
   bindSel('qfStatus', 'status');
 
+  renderActiveFilterPills();
   renderQuizListOnly();
   updateTopbarChrome();
 }
@@ -2071,7 +2167,7 @@ function scheduleAutoNextIfNeeded() {
     if (app.ui.quizFocusIdx < curLen - 1) {
       app.ui.quizFocusIdx += 1;
       renderQuizListOnly();
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollWorkspaceTop();
     }
   }, 650);
 }
@@ -2214,24 +2310,61 @@ function bindQuizDelegation() {
     const qchip = e.target.closest('[data-qchip]');
     if (qchip) {
       const kind = qchip.dataset.qchip;
-      const keepSearch = app.ui.quizFilter.search || '';
-      app.ui.quizFilter = {
-        topic: 'all',
-        era: 'all',
-        qtype: 'all',
-        exam: 'all',
-        status: 'all',
-        search: keepSearch,
-        qids: null,
-        stageLabel: '',
-      };
-      if (kind === 'oop_recent') app.ui.quizFilter.era = 'OOP_recent';
-      else if (kind === 'high_freq') app.ui.quizFilter.status = 'high_freq';
-      else if (kind === 'wrong') app.ui.quizFilter.status = 'wrong';
-      else if (kind === 'todo') app.ui.quizFilter.status = 'todo';
-      else if (kind === 'starred') app.ui.quizFilter.status = 'starred';
+      const f = app.ui.quizFilter;
+      if (kind === 'all') {
+        app.ui.quizFilter = {
+          topic: 'all',
+          era: 'all',
+          qtype: 'all',
+          exam: 'all',
+          status: 'all',
+          search: f.search || '',
+          qids: null,
+          stageLabel: '',
+        };
+        pane.querySelector('.stage-quiz-banner')?.remove();
+      } else if (kind === 'oop_recent') {
+        f.era = f.era === 'OOP_recent' ? 'all' : 'OOP_recent';
+      } else if (['high_freq', 'wrong', 'todo', 'starred'].includes(kind)) {
+        f.status = f.status === kind ? 'all' : kind;
+      }
       app.ui.quizPage = 1;
       app.ui.quizFocusIdx = 0;
+      syncQuizFilterControls();
+      renderQuizListOnly();
+      updateTopbarChrome();
+      return;
+    }
+
+    const clearOne = e.target.closest('[data-clear-filter]');
+    if (clearOne) {
+      const key = clearOne.dataset.clearFilter;
+      const f = app.ui.quizFilter;
+      if (key === 'qids') {
+        f.qids = null;
+        f.stageLabel = '';
+        pane.querySelector('.stage-quiz-banner')?.remove();
+      } else if (key === 'search') {
+        f.search = '';
+        const sEl = document.getElementById('qfSearch');
+        if (sEl) sEl.value = '';
+      } else if (key in f) {
+        f[key] = 'all';
+      }
+      app.ui.quizPage = 1;
+      app.ui.quizFocusIdx = 0;
+      syncQuizFilterControls();
+      renderQuizListOnly();
+      updateTopbarChrome();
+      return;
+    }
+
+    if (e.target.closest('#btnClearAllFiltersInline')) {
+      app.ui.quizFilter = { topic: 'all', era: 'all', qtype: 'all', exam: 'all', status: 'all', search: '', qids: null, stageLabel: '' };
+      app.ui.quizPage = 1;
+      app.ui.quizFocusIdx = 0;
+      const sEl = document.getElementById('qfSearch');
+      if (sEl) sEl.value = '';
       pane.querySelector('.stage-quiz-banner')?.remove();
       syncQuizFilterControls();
       renderQuizListOnly();
@@ -2299,7 +2432,7 @@ function bindQuizDelegation() {
         syncQuizFilterControls();
         renderQuizListOnly();
         updateTopbarChrome();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
       return;
     }
@@ -2331,7 +2464,7 @@ function bindQuizDelegation() {
       clearTimeout(app.ui.quizAutoNextTimer);
       app.ui.quizFocusIdx = Number(jumpDot.dataset.focusIdx) || 0;
       renderQuizListOnly();
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollWorkspaceTop();
       return;
     }
 
@@ -2340,7 +2473,7 @@ function bindQuizDelegation() {
       if (app.ui.quizFocusIdx > 0) {
         app.ui.quizFocusIdx -= 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
       return;
     }
@@ -2350,7 +2483,7 @@ function bindQuizDelegation() {
       if (app.ui.quizFocusIdx < len - 1) {
         app.ui.quizFocusIdx += 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
       return;
     }
@@ -2372,7 +2505,7 @@ function bindQuizDelegation() {
       if (app.ui.quizPage > 1) {
         app.ui.quizPage -= 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
       return;
     }
@@ -2381,7 +2514,7 @@ function bindQuizDelegation() {
       if (app.ui.quizPage < totalPages) {
         app.ui.quizPage += 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
       return;
     }
@@ -2607,11 +2740,11 @@ function bindQuizDelegation() {
       if (dx < 0 && app.ui.quizFocusIdx < len - 1) {
         app.ui.quizFocusIdx += 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       } else if (dx > 0 && app.ui.quizFocusIdx > 0) {
         app.ui.quizFocusIdx -= 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
     }
   }, { passive: true });
@@ -2639,7 +2772,7 @@ function bindQuizKeyboardShortcuts() {
         clearTimeout(app.ui.quizAutoNextTimer);
         app.ui.quizFocusIdx -= 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
       return;
     }
@@ -2649,7 +2782,7 @@ function bindQuizKeyboardShortcuts() {
         clearTimeout(app.ui.quizAutoNextTimer);
         app.ui.quizFocusIdx += 1;
         renderQuizListOnly();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollWorkspaceTop();
       }
       return;
     }
@@ -3497,6 +3630,7 @@ async function boot() {
 
   initPdfDrawer({
     getTextbookToc: () => app.data.toc,
+    getQuestionContext: buildQuestionPdfContext,
     onOpenChange: (isOpen, meta = {}) => {
       const btn = document.getElementById('btnToggleLastPdf');
       if (btn) btn.classList.toggle('btn-primary', isOpen);

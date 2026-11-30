@@ -269,6 +269,32 @@ a:hover { text-decoration: underline; }
 body.pdf-open .main-wrap { margin-right: var(--drawer-w); }
 body.pdf-fullscreen .main-wrap { margin-right: 0; }
 
+/* Split-screen scroll isolation (>=900px): left workspace & right PDF scroll completely independently -> ZERO right-pane jitter */
+@media (min-width: 900px) {
+  html:has(body.pdf-open),
+  body.pdf-open {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body.pdf-open .app-shell {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.pdf-open .main-wrap {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+  }
+}
+
 /* ---------------- Clean Single-Row 48px Topbar ---------------- */
 .topbar {
   position: sticky;
@@ -980,6 +1006,46 @@ body.pdf-open .topbar-left {
   border-top: 1px solid var(--border);
 }
 
+.active-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.78em;
+}
+.active-filter-lbl {
+  font-weight: 800;
+  color: var(--muted);
+}
+.active-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.95em;
+}
+.active-filter-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.active-filter-clear {
+  margin-left: auto;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 700;
+}
+.active-filter-clear:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
 .filter-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -1665,6 +1731,9 @@ mark { background: var(--accent-soft); color: var(--accent-ink); padding: 0 2px;
   flex-direction: column;
   transform: translateX(100%);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), width 0.2s ease;
+  contain: layout paint style;
+  will-change: transform;
+  overscroll-behavior: contain;
 }
 
 .pdf-drawer.open { transform: translateX(0); }
@@ -1797,6 +1866,99 @@ body.pdf-fullscreen {
   font-size: 0.82em;
 }
 
+/* Contextual Textbook/Slide Key-Point Guide Bar (Problem 3) */
+.pdf-guide-bar {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--bg);
+  font-size: 0.84em;
+}
+.pdf-guide-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+}
+.pdf-guide-badge {
+  font-weight: 800;
+  color: var(--accent-ink);
+  font-size: 0.92em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdf-guide-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.pdf-guide-body {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.pdf-guide-bar.collapsed .pdf-guide-body { display: none; }
+.pdf-guide-point {
+  line-height: 1.5;
+  color: var(--ink);
+}
+.pdf-guide-point strong { color: var(--accent-ink); }
+.pdf-guide-sec-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.pdf-guide-kw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.pdf-kw-chip {
+  padding: 1px 7px;
+  border: 1px solid var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  font-weight: 700;
+}
+.pdf-kw-chip.active {
+  background: var(--warn);
+  color: #fff;
+}
+.pdf-hl-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.pdf-hl-rect {
+  position: absolute;
+  background: rgba(255, 213, 0, 0.36);
+  border: 1.5px solid rgba(225, 37, 27, 0.78);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.pdf-hl-rect.current {
+  background: rgba(225, 37, 27, 0.24);
+  border: 2px solid var(--accent);
+}
+
 .pdf-drawer-body {
   flex: 1;
   min-height: 0;
@@ -1849,6 +2011,7 @@ body.pdf-fullscreen {
   flex-direction: column;
   align-items: center;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 /* Continuous scroll mode slots */
