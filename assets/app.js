@@ -946,35 +946,88 @@ function renderAnnotatedCpp(code) {
 }
 
 function renderTopicBlockHtml(les, topic, tidx, totalTopics, showAll) {
-  const pointsHtml = Array.isArray(topic.points) && topic.points.length
-    ? `<ul class="topic-points">${topic.points.map((p) => `<li>${renderInlineMd(p)}</li>`).join('')}</ul>`
+  const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
+  const introHtml = topic.intro
+    ? `<div class="topic-intro">${renderInlineMd(topic.intro)}</div>`
     : '';
 
-  const tableHtml = topic.table && Array.isArray(topic.table.headers) && Array.isArray(topic.table.rows)
-    ? `<div class="table-wrap" style="margin:8px 0;">
-        <table class="topic-mini-table">
-          <thead><tr>${topic.table.headers.map((h) => `<th>${escHtml(h)}</th>`).join('')}</tr></thead>
-          <tbody>${topic.table.rows.map((row) => `<tr>${row.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-        </table>
-      </div>`
-    : '';
-
-  const codeHtml = topic.code
-    ? `<div class="topic-code-wrap">
-        <div class="topic-code-head">
-          <span class="tabular muted">${escHtml(topic.code_title || '精译代码与难点批注')}</span>
-          <button type="button" class="btn-link-inline" data-copy-topic-code="${escHtml(les.id)}" data-topic-idx="${tidx}">复制代码</button>
-        </div>
-        ${renderAnnotatedCpp(topic.code)}
-      </div>`
-    : '';
+  let bodyHtml = '';
+  if (Array.isArray(topic.steps) && topic.steps.length) {
+    bodyHtml = `<div class="code-steps-list">
+      ${topic.steps.map((st, si) => {
+        const tblHtml = st.table && Array.isArray(st.table.headers) && Array.isArray(st.table.rows)
+          ? `<div class="table-wrap" style="margin:8px 0;">
+              <table class="topic-mini-table">
+                <thead><tr>${st.table.headers.map((h) => `<th>${escHtml(h)}</th>`).join('')}</tr></thead>
+                <tbody>${st.table.rows.map((row) => `<tr>${row.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+              </table>
+            </div>`
+          : '';
+        const resKind = st.result_type === 'error' ? 'is-error' : (st.result_type === 'warn' ? 'is-warn' : 'is-ok');
+        const resIcon = st.result_type === 'error' ? '✗' : (st.result_type === 'warn' ? '!' : '▸');
+        const resHtml = st.result
+          ? `<div class="code-step-result ${resKind}"><span class="tabular" style="font-weight:800;margin-right:4px;">${resIcon}</span>${renderInlineMd(st.result)}</div>`
+          : '';
+        const codeBlockHtml = st.code
+          ? `<div class="topic-code-wrap" style="margin:8px 0 0;">
+              <div class="topic-code-head">
+                <span class="tabular muted">${escHtml(st.code_title || '示例代码')}</span>
+                <button type="button" class="btn-link-inline" data-copy-step-code="${escHtml(les.id)}" data-topic-idx="${tidx}" data-step-idx="${si}">复制</button>
+              </div>
+              ${renderAnnotatedCpp(st.code)}
+              ${resHtml}
+            </div>`
+          : '';
+        return `<div class="code-step-card">
+          <div class="code-step-head">
+            <span class="code-step-badge tabular">STEP ${si + 1}</span>
+            <strong>${escHtml(st.title || '')}</strong>
+          </div>
+          ${st.text ? `<div class="code-step-desc">${renderInlineMd(st.text)}</div>` : ''}
+          ${tblHtml}
+          ${codeBlockHtml}
+        </div>`;
+      }).join('')}
+    </div>`;
+  } else {
+    const pointsHtml = Array.isArray(topic.points) && topic.points.length
+      ? `<ul class="topic-points">${topic.points.map((p) => `<li>${renderInlineMd(p)}</li>`).join('')}</ul>`
+      : '';
+    const codeHtml = topic.code
+      ? `<div class="topic-code-wrap">
+          <div class="topic-code-head">
+            <span class="tabular muted">${escHtml(topic.code_title || '示例代码')}</span>
+            <button type="button" class="btn-link-inline" data-copy-topic-code="${escHtml(les.id)}" data-topic-idx="${tidx}">复制代码</button>
+          </div>
+          ${renderAnnotatedCpp(topic.code)}
+        </div>`
+      : '';
+    bodyHtml = `${topic.summary ? `<p class="topic-summary">${renderInlineMd(topic.summary)}</p>` : ''}${pointsHtml}${codeHtml}`;
+  }
 
   const hooksHtml = Array.isArray(topic.hooks) && topic.hooks.length
     ? `<div class="lesson-hooks">
+        <div class="lesson-hooks-lbl">常见疑问（点击展开）</div>
         ${topic.hooks.map((h) => `<details class="lesson-hook">
           <summary class="lesson-hook-q">${renderInlineMd(h.q || '')}</summary>
           <div class="lesson-hook-a">${renderInlineMd(h.a || '')}</div>
         </details>`).join('')}
+      </div>`
+    : '';
+
+  const bg = topic.book_guide || null;
+  const bookGuideHtml = bg
+    ? `<div class="topic-book-fallback">
+        <div class="topic-book-txt">
+          <strong>还没完全看懂？</strong>翻原书 ${escHtml(bg.section || '')}：${escHtml(bg.tip || '')}
+        </div>
+        <button type="button" class="btn btn-sm pdf-chip" style="flex-shrink:0;"
+          data-pdf-file="${escHtml(tbFile)}"
+          data-pdf-page="${Number(bg.page) || 1}"
+          data-pdf-printed-page="${Number(bg.page) || 1}"
+          data-pdf-label="${escHtml(bg.label || `李青 P.${bg.page} · ${bg.section || ''}`)}">
+          打开原书 P.${Number(bg.page) || 1}
+        </button>
       </div>`
     : '';
 
@@ -989,11 +1042,10 @@ function renderTopicBlockHtml(les, topic, tidx, totalTopics, showAll) {
 
   return `<div class="topic-panel">
     ${showAll ? `<div class="topic-all-head"><span class="tabular">${tidx + 1}.</span> ${escHtml(topic.title || '')}</div>` : ''}
-    ${topic.summary ? `<p class="topic-summary">${renderInlineMd(topic.summary)}</p>` : ''}
-    ${pointsHtml}
-    ${tableHtml}
-    ${codeHtml}
+    ${introHtml}
+    ${bodyHtml}
     ${hooksHtml}
+    ${bookGuideHtml}
     ${navFoot}
   </div>`;
 }
@@ -1021,18 +1073,6 @@ function renderLessonCardHtml(stage, les, lidx) {
   } else {
     statusBadgeHtml = `<button type="button" class="lesson-status-pill is-todo" data-scroll-checks="${escHtml(les.id)}" title="完成底部随堂检验即可自动掌握">待自测 0/${mastery.total}</button>`;
   }
-
-  // Quiet inline textbook anchor links inside header
-  const tbInlineHtml = Array.isArray(les.textbook_sections) && les.textbook_sections.length
-    ? `<div class="lesson-sec-inline">
-        <span class="muted">原书对应：</span>
-        ${les.textbook_sections.map((s) => `<button type="button" class="lesson-sec-link pdf-chip"
-          data-pdf-file="${escHtml(tbFile)}"
-          data-pdf-page="${Number(s.page) || 1}"
-          data-pdf-printed-page="${Number(s.page) || 1}"
-          data-pdf-label="${escHtml(`李青 P.${s.page} · ${s.section} ${s.title}`)}">§${escHtml(s.section)} ${escHtml(s.title)} <span class="tabular">P.${Number(s.page)}</span></button>`).join('')}
-      </div>`
-    : '';
 
   // Layer 1: Structured knowledge topics (with segmented tabs + "expand all" option)
   let knowledgeHtml = '';
@@ -1173,7 +1213,6 @@ function renderLessonCardHtml(stage, les, lidx) {
           <span class="tag tag-dark tabular">L${escHtml(stage.code)}.${lidx + 1}</span>
           <strong>${escHtml(les.title || '')}</strong>
         </div>
-        ${tbInlineHtml}
       </div>
       <div style="flex-shrink:0;">${statusBadgeHtml}</div>
     </div>
@@ -1387,6 +1426,20 @@ function bindCurriculumDelegation() {
       const cur = app.ui.lessonOpen[lid] || { topicIdx: 0, showAllTopics: false, example: false, stepIdx: 0 };
       app.ui.lessonOpen[lid] = { ...cur, showAllTopics: !cur.showAllTopics };
       updateSingleLessonCard(lid);
+      return;
+    }
+
+    const copyStepBtn = e.target.closest('[data-copy-step-code]');
+    if (copyStepBtn) {
+      const lid = copyStepBtn.dataset.copyStepCode;
+      const tidx = Number(copyStepBtn.dataset.topicIdx) || 0;
+      const sidx = Number(copyStepBtn.dataset.stepIdx) || 0;
+      const stages = app.data.curriculum?.stages || [];
+      for (const st of stages) {
+        const les = (st.lessons || []).find((l) => l.id === lid);
+        const code = les?.topics?.[tidx]?.steps?.[sidx]?.code;
+        if (code) { copyText(code); break; }
+      }
       return;
     }
 
