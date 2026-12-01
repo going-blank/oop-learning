@@ -12,21 +12,28 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 67,
           "printed_page": 67,
-          "label": "李青 P.67"
+          "label": "李青 P.67 · 3.1.3 变量的引用（与 3.2.1 形参 P.70）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 118,
-          "printed_page": 118,
-          "label": "李青 P.118"
+          "page": 125,
+          "printed_page": 125,
+          "label": "李青 P.125 · 5.4 动态变量和动态数组（new/delete）"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 134,
+          "printed_page": 134,
+          "label": "李青 P.134 · 5.7 字符数组与 C-字符串（5.7.4 P.138）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 211,
           "printed_page": 211,
-          "label": "李青 P.211"
+          "label": "李青 P.211 · 第8章 链表（8.1 结构体 / 8.3 操作 P.215）"
         }
       ],
       "slide_refs": [
@@ -62,28 +69,35 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 239,
           "printed_page": 239,
-          "label": "李青 P.239"
+          "label": "李青 P.239 · 第9章 类与类的对象（9.1 类的声明 P.240）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 243,
           "printed_page": 243,
-          "label": "李青 P.243"
+          "label": "李青 P.243 · 9.2.2 对象的基本空间"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 244,
           "printed_page": 244,
-          "label": "李青 P.244"
+          "label": "李青 P.244 · 9.3.1 this 指针常量"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 245,
           "printed_page": 245,
-          "label": "李青 P.245"
+          "label": "李青 P.245 · 9.3.2 常量成员函数"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 246,
+          "printed_page": 246,
+          "label": "李青 P.246 · 9.4 封装与隐藏"
         }
       ],
       "slide_refs": [
@@ -107,28 +121,35 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 258,
           "printed_page": 258,
-          "label": "李青 P.258"
+          "label": "李青 P.258 · 10.1 构造函数"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 267,
-          "printed_page": 267,
-          "label": "李青 P.267"
+          "page": 263,
+          "printed_page": 263,
+          "label": "李青 P.263 · 10.2 析构函数（构造与析构顺序）"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 263,
+          "printed_page": 263,
+          "label": "李青 P.263 · 10.3 拷贝构造函数（10.3.3 深拷贝 P.269）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 271,
           "printed_page": 271,
-          "label": "李青 P.271"
+          "label": "李青 P.271 · 10.4 赋值运算"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 278,
-          "printed_page": 278,
-          "label": "李青 P.278"
+          "page": 274,
+          "printed_page": 274,
+          "label": "李青 P.274 · 10.5 组合成员的构造（10.5.2 冒号语法 P.275）"
         }
       ],
       "slide_refs": [
@@ -164,21 +185,21 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 288,
           "printed_page": 288,
-          "label": "李青 P.288"
+          "label": "李青 P.288 · 11.1 静态成员"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 293,
-          "printed_page": 293,
-          "label": "李青 P.293"
+          "page": 294,
+          "printed_page": 294,
+          "label": "李青 P.294 · 11.2 友元（11.2.1 友元函数 / 11.2.2 友元类 P.299）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 299,
-          "printed_page": 299,
-          "label": "李青 P.299"
+          "page": 300,
+          "printed_page": 300,
+          "label": "李青 P.300 · 11.3 趣味程序——自动单向链表类"
         }
       ],
       "slide_refs": [
@@ -208,28 +229,35 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 308,
           "printed_page": 308,
-          "label": "李青 P.308"
+          "label": "李青 P.308 · 12.1 运算符概述 & 12.2 重载运算符 (P.309)"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 310,
-          "printed_page": 310,
-          "label": "李青 P.310"
+          "page": 314,
+          "printed_page": 314,
+          "label": "李青 P.314 · 12.2.1 重载双目与 I/O 流运算符"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 315,
           "printed_page": 315,
-          "label": "李青 P.315"
+          "label": "李青 P.315 · 12.2.2 重载单目运算符（前置/后置++）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 319,
-          "printed_page": 319,
-          "label": "李青 P.319"
+          "page": 317,
+          "printed_page": 317,
+          "label": "李青 P.317 · 12.3 自定义版字符串类——String"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 322,
+          "printed_page": 322,
+          "label": "李青 P.322 · 12.4 类型转换运算符函数"
         }
       ],
       "slide_refs": [
@@ -265,28 +293,42 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 331,
           "printed_page": 331,
-          "label": "李青 P.331"
+          "label": "李青 P.331 · 13.1 继承与派生概述（13.1.3 访问属性 P.338）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 343,
-          "printed_page": 343,
-          "label": "李青 P.343"
+          "page": 338,
+          "printed_page": 338,
+          "label": "李青 P.338 · 13.2 派生类对象的构造"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 340,
+          "printed_page": 340,
+          "label": "李青 P.340 · 13.3 多态性（13.3.1 虚函数 P.342）"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 345,
+          "printed_page": 345,
+          "label": "李青 P.345 · 13.3.3 虚析构函数"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 348,
+          "printed_page": 348,
+          "label": "李青 P.348 · 13.3.4 纯虚函数与抽象类"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 350,
           "printed_page": 350,
-          "label": "李青 P.350"
-        },
-        {
-          "kind": "textbook",
-          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 353,
-          "printed_page": 353,
-          "label": "李青 P.353"
+          "label": "李青 P.350 · 13.4 多重继承（虚拟继承 P.351）& 13.5 构造顺序 (P.353)"
         }
       ],
       "slide_refs": [
@@ -322,21 +364,21 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 175,
           "printed_page": 175,
-          "label": "李青 P.175"
+          "label": "李青 P.175 · 6.8 函数模板（6.8.3 重载模板函数 P.177）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 251,
           "printed_page": 251,
-          "label": "李青 P.251"
+          "label": "李青 P.251 · 9.5 类模板与模板类"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 322,
           "printed_page": 322,
-          "label": "李青 P.322"
+          "label": "李青 P.322 · 12.4 “评委评分”程序之类模板应用"
         }
       ],
       "slide_refs": [
@@ -366,28 +408,35 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 82,
           "printed_page": 82,
-          "label": "李青 P.82"
+          "label": "李青 P.82 · 3.5 I/O 流格式控制"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 361,
           "printed_page": 361,
-          "label": "李青 P.361"
+          "label": "李青 P.361 · 14.1 标准 I/O 流"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 368,
-          "printed_page": 368,
-          "label": "李青 P.368"
+          "page": 367,
+          "printed_page": 367,
+          "label": "李青 P.367 · 14.2 文件 I/O 流"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 375,
+          "printed_page": 375,
+          "label": "李青 P.375 · 14.3 字符串 I/O 流"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 383,
           "printed_page": 383,
-          "label": "李青 P.383"
+          "label": "李青 P.383 · 15.2 异常处理的方法"
         }
       ],
       "slide_refs": [

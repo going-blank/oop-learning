@@ -2387,3 +2387,191 @@ html[data-theme="dark"] .highlight .nv, html[data-theme="dark"] .highlight .vc, 
   transition: opacity 0.16s;
 }
 .toast.show { opacity: 1; }
+
+/* ---------------- Curriculum <-> Textbook TOC Alignment & Bidirectional Mapping ---------------- */
+.stage-pill-ch {
+  font-size: 0.72em;
+  opacity: 0.72;
+  padding: 0 4px;
+  border-left: 1px solid currentColor;
+  line-height: 1.1;
+}
+.stage-pill.active .stage-pill-ch { opacity: 0.9; }
+
+.tag-chapter {
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  font-weight: 700;
+}
+
+.stage-scope-note {
+  font-size: 0.84em;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  padding: 6px 10px;
+  margin-bottom: 4px;
+  line-height: 1.5;
+}
+
+.btn-link-inline {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 6px;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.btn-link-inline:hover { opacity: 0.8; }
+
+.lesson-toc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.lesson-toc-lbl {
+  font-size: 0.74em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-right: 2px;
+}
+.lesson-toc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 0.78em;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.lesson-toc-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toc-map-details {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+.toc-map-wrap {
+  margin-top: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.toc-map-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84em;
+}
+.toc-map-table th,
+.toc-map-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.toc-map-table th {
+  font-weight: 800;
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.toc-map-table tr.is-active {
+  background: var(--surface-2);
+}
+
+/* Split TOC row (Library tab) & Stage tag (PDF drawer TOC) */
+.toc-row-split {
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 6px;
+}
+.toc-row-split .toc-main-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.toc-row-split.lvl-2 .toc-main-btn { padding-left: 22px; }
+.toc-row-split.lvl-3 .toc-main-btn { padding-left: 36px; }
+.toc-row-split.lvl-2,
+.toc-row-split.lvl-3 { padding-left: 0; }
+
+.toc-title-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toc-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.toc-stage-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  flex-shrink: 0;
+}
+.toc-jump-stage {
+  padding: 2px 7px;
+  font-size: 0.74em;
+  font-weight: 700;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.toc-jump-stage:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.toc-stage-tag {
+  font-size: 0.72em;
+  font-weight: 800;
+  padding: 1px 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+@keyframes lessonFlashRing {
+  0% { box-shadow: 0 0 0 3px var(--accent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.lesson-flash {
+  animation: lessonFlashRing 1.1s ease-out;
+}

@@ -444,13 +444,16 @@ function setTocVisible(visible, { silent = false } = {}) {
 function renderTocList(filterText = '') {
   if (!els.tocList) return;
   const { items, pageOffset } = getTocInfo();
+  const cntEl = document.getElementById('pdfTocCount');
+  if (cntEl) cntEl.textContent = `李青教材目录 (${items.length})`;
   const kw = filterText.trim().toLowerCase();
   const filtered = kw
     ? items.filter((it) => {
         const title = String(it.title || '').toLowerCase();
         const pp = String(it.printed_page ?? (pageOffset ? it.pdf_page - pageOffset : ''));
         const pdfp = String(it.pdf_page ?? it.page ?? '');
-        return title.includes(kw) || pp.includes(kw) || pdfp.includes(kw);
+        const st = String(it.stage || '').toLowerCase();
+        return title.includes(kw) || pp.includes(kw) || pdfp.includes(kw) || (st && `s${st}`.includes(kw));
       })
     : items;
 
@@ -465,9 +468,12 @@ function renderTocList(filterText = '') {
       const pdfPage = Number(it.pdf_page ?? it.page ?? 1);
       const printed = it.printed_page ?? (pageOffset && pdfPage > pageOffset ? pdfPage - pageOffset : null);
       const pageLabel = printed ? `P.${printed}` : `p.${pdfPage}`;
+      const stTag = it.core && it.stage
+        ? `<span class="toc-stage-tag tabular">S${escHtml(it.stage)}</span>`
+        : '';
       return `<button type="button" class="toc-row lvl-${lvl}" data-toc-page="${pdfPage}" data-toc-printed="${printed ?? ''}">
-        <span>${escHtml(it.title || '')}</span>
-        <span class="toc-page tabular">${escHtml(pageLabel)}</span>
+        <span class="toc-title-txt">${escHtml(it.title || '')}</span>
+        <span class="toc-row-right">${stTag}<span class="toc-page tabular">${escHtml(pageLabel)}</span></span>
       </button>`;
     })
     .join('');

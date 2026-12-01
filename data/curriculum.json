@@ -12,54 +12,54 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 67,
           "printed_page": 67,
-          "label": "李青 P.67 · 引用与函数传参"
+          "label": "李青 P.67 · 3.1.3 变量的引用（与 3.2.1 形参 P.70）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 129,
-          "printed_page": 129,
-          "label": "李青 P.129 · 动态内存分配 new/delete"
+          "page": 125,
+          "printed_page": 125,
+          "label": "李青 P.125 · 5.4 动态变量和动态数组（new/delete）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 138,
-          "printed_page": 138,
-          "label": "李青 P.138 · C-字符串处理"
+          "page": 134,
+          "printed_page": 134,
+          "label": "李青 P.134 · 5.7 字符数组与 C-字符串（5.7.4 P.138）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 211,
           "printed_page": 211,
-          "label": "李青 P.211 · 结构体与单向链表"
+          "label": "李青 P.211 · 第8章 链表（8.1 结构体 / 8.3 操作 P.215）"
         }
       ],
       "slide_refs": [
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP03B_数据表示_函数原型与参数传递.pdf",
-          "page": 12,
-          "label": "CPP03B · P.12 · 引用传递"
+          "page": 9,
+          "label": "CPP03B · P.9 · 3.2.1 引用型形参"
         },
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP05B_数组与指针_动态内存分配与指针传递.pdf",
-          "page": 10,
-          "label": "CPP05B · P.10 · 动态内存与指针传递"
+          "page": 4,
+          "label": "CPP05B · P.4 · 5.4 动态内存与指针传递"
         },
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP08A_链表_结构体定义与单向链表基础.pdf",
-          "page": 8,
-          "label": "CPP08A · P.8 · 单向链表基础"
+          "page": 11,
+          "label": "CPP08A · P.11 · 8.2 单向链表概念"
         },
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP08B_链表_单向链表遍历插入与删除.pdf",
-          "page": 6,
-          "label": "CPP08B · P.6 · 链表插入与删除"
+          "page": 12,
+          "label": "CPP08B · P.12 · 8.3.2–8.3.3 链表插入与删除"
         }
       ],
       "visualizer_ids": [
@@ -103,7 +103,34 @@
             ],
             "correct": 2,
             "explain": "引用必须初始化且终身不可改绑；`delete p` 不销毁 `p` 本身；非 `const` 引用不能绑定临时量 `x+1`；`calloc` 不调构造函数。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "3.1.3",
+              "title": "变量的引用",
+              "page": 67
+            },
+            {
+              "section": "3.2.1",
+              "title": "函数的形式参数",
+              "page": 70
+            },
+            {
+              "section": "5.4",
+              "title": "动态变量和动态数组",
+              "page": 125
+            },
+            {
+              "section": "5.5.2",
+              "title": "传递指针变量——引用传递",
+              "page": 130
+            },
+            {
+              "section": "5.7",
+              "title": "字符数组与 C-字符串",
+              "page": 134
+            }
+          ]
         },
         {
           "id": "L00_02",
@@ -115,9 +142,9 @@
             "source_ref": {
               "kind": "textbook",
               "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-              "page": 224,
-              "printed_page": 224,
-              "label": "李青 P.224 · 单向链表删除与释放"
+              "page": 218,
+              "printed_page": 218,
+              "label": "李青 P.218 · 8.3.3 删除一个结点"
             },
             "walkthrough_steps": [
               "第 1 步：形参必须是 `Node*& head`（指针的引用），否则函数内 `head` 归 `NULL` 传不回调用者。",
@@ -140,7 +167,34 @@
             ],
             "correct": 2,
             "explain": "`head = head->next; delete head;` 先覆盖了 `head` 再 `delete head`，结果把第 2 个结点删掉了且第 1 个结点泄漏！"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "8.1",
+              "title": "结构体",
+              "page": 211
+            },
+            {
+              "section": "8.2",
+              "title": "链表的概念",
+              "page": 213
+            },
+            {
+              "section": "8.3.1",
+              "title": "遍历",
+              "page": 215
+            },
+            {
+              "section": "8.3.2",
+              "title": "插入一个结点",
+              "page": 218
+            },
+            {
+              "section": "8.3.3",
+              "title": "删除一个结点",
+              "page": 218
+            }
+          ]
         }
       ],
       "linked_question_ids": [
@@ -168,7 +222,10 @@
         "2013-2014-Q3-06",
         "2013-2014-Q3-07",
         "2013-2014-Q3-08"
-      ]
+      ],
+      "chapter_short": "第3/5/8章",
+      "chapter_range": "课本 第3章(3.1.3–3.2) · 第5章(5.3–5.8) · 第8章(8.1–8.3)",
+      "chapter_scope_note": "聚焦 OOP 必用前置语法（引用、堆内存、C-串、链表），跳过第1/2/4/7章入门与纯面向过程章节。"
     },
     {
       "id": "01",
@@ -182,14 +239,14 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 239,
           "printed_page": 239,
-          "label": "李青 P.239 · 第9章 类与类的对象"
+          "label": "李青 P.239 · 第9章 类与类的对象（9.1 类的声明 P.240）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 243,
           "printed_page": 243,
-          "label": "李青 P.243 · 对象的基本空间"
+          "label": "李青 P.243 · 9.2.2 对象的基本空间"
         },
         {
           "kind": "textbook",
@@ -204,6 +261,13 @@
           "page": 245,
           "printed_page": 245,
           "label": "李青 P.245 · 9.3.2 常量成员函数"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 246,
+          "printed_page": 246,
+          "label": "李青 P.246 · 9.4 封装与隐藏"
         }
       ],
       "slide_refs": [
@@ -260,7 +324,29 @@
             ],
             "correct": 1,
             "explain": "`sizeof` 只测对象基本空间（非静态成员 + 对齐 + 虚表指针），不含堆资源和静态成员、函数代码。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "9.1",
+              "title": "类的声明",
+              "page": 240
+            },
+            {
+              "section": "9.1.1",
+              "title": "成员的访问控制",
+              "page": 241
+            },
+            {
+              "section": "9.2.2",
+              "title": "对象的基本空间",
+              "page": 243
+            },
+            {
+              "section": "9.4",
+              "title": "封装与隐藏",
+              "page": 246
+            }
+          ]
         },
         {
           "id": "L01_02",
@@ -297,7 +383,24 @@
             ],
             "correct": 2,
             "explain": "`static` 成员不属于 `*this` 所指对象，所以 `const` 函数可以修改 `static` 成员；静态函数无 `this`；`this` 不可修改；普通对象既可调普通函数也可调 `const` 函数。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "9.3",
+              "title": "对象的自我表现",
+              "page": 243
+            },
+            {
+              "section": "9.3.1",
+              "title": "this 指针常量",
+              "page": 244
+            },
+            {
+              "section": "9.3.2",
+              "title": "常量成员函数",
+              "page": 245
+            }
+          ]
         }
       ],
       "linked_question_ids": [
@@ -325,7 +428,10 @@
         "2008-2009-Q1-02",
         "2010-2011-Q1-02",
         "2006-2007-Q1-06"
-      ]
+      ],
+      "chapter_short": "第9章",
+      "chapter_range": "课本 第9章 类与类的对象 (9.1–9.4)",
+      "chapter_scope_note": "注：课本 9.5「类模板与模板类」(P.251) 已归入 Stage 06 模板专题与 6.8/12.4 合并精讲。"
     },
     {
       "id": "02",
@@ -344,23 +450,30 @@
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 267,
-          "printed_page": 267,
-          "label": "李青 P.267 · 10.2 拷贝构造函数"
+          "page": 263,
+          "printed_page": 263,
+          "label": "李青 P.263 · 10.2 析构函数（构造与析构顺序）"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 263,
+          "printed_page": 263,
+          "label": "李青 P.263 · 10.3 拷贝构造函数（10.3.3 深拷贝 P.269）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 271,
           "printed_page": 271,
-          "label": "李青 P.271 · 10.3 析构函数"
+          "label": "李青 P.271 · 10.4 赋值运算"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 275,
-          "printed_page": 275,
-          "label": "李青 P.275 · 10.4 赋值运算符重载"
+          "page": 274,
+          "printed_page": 274,
+          "label": "李青 P.274 · 10.5 组合成员的构造（10.5.2 冒号语法 P.275）"
         }
       ],
       "slide_refs": [
@@ -423,7 +536,34 @@
             ],
             "correct": 1,
             "explain": "`s2 = s1` 出现在 `s2` 定义初始化时，调用拷贝构造函数；下一句 `s2 = s1` 中 `s2` 已存在，调用赋值运算符 `operator=`。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "10.1",
+              "title": "构造函数",
+              "page": 258
+            },
+            {
+              "section": "10.1.2",
+              "title": "转换构造函数",
+              "page": 259
+            },
+            {
+              "section": "10.2",
+              "title": "析构函数",
+              "page": 263
+            },
+            {
+              "section": "10.5",
+              "title": "组合成员的构造",
+              "page": 274
+            },
+            {
+              "section": "10.5.2",
+              "title": "冒号语法",
+              "page": 275
+            }
+          ]
         },
         {
           "id": "L02_02",
@@ -435,9 +575,9 @@
             "source_ref": {
               "kind": "textbook",
               "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-              "page": 275,
-              "printed_page": 275,
-              "label": "李青 P.275 · 10.4 赋值运算符重载"
+              "page": 271,
+              "printed_page": 271,
+              "label": "李青 P.271 · 10.4 赋值运算"
             },
             "walkthrough_steps": [
               "第 1 步（自赋值检查）：若不写 `if (this == &rhs) return *this;`，当执行 `a = a;` 时第 2 步会把自己的 `p` 删掉，第 3 步就读到垃圾内存！",
@@ -460,7 +600,29 @@
             ],
             "correct": 1,
             "explain": "新创建对象的 `head` 值不可预知（非 `NULL`），直接进 `operator=` 调 `FreeList()` 会把野指针当成合法节点执行 `delete` 导致崩溃。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "10.3",
+              "title": "拷贝构造函数",
+              "page": 263
+            },
+            {
+              "section": "10.3.1",
+              "title": "浅拷贝构造",
+              "page": 265
+            },
+            {
+              "section": "10.3.3",
+              "title": "深拷贝构造",
+              "page": 269
+            },
+            {
+              "section": "10.4",
+              "title": "赋值运算",
+              "page": 271
+            }
+          ]
         }
       ],
       "linked_question_ids": [
@@ -488,7 +650,10 @@
         "2005-2006-Q1-03",
         "2005-2006-Q1-04",
         "2006-2007-Q1-05"
-      ]
+      ],
+      "chapter_short": "第10章",
+      "chapter_range": "课本 第10章 构造函数及赋值运算 (10.1–10.5)",
+      "chapter_scope_note": "完整对应第10章全部 5 个核心小节（10.1 构造、10.2 析构、10.3 拷贝构造、10.4 赋值运算、10.5 组合成员构造）。"
     },
     {
       "id": "03",
@@ -507,16 +672,16 @@
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 293,
-          "printed_page": 293,
-          "label": "李青 P.293 · 11.2 友元"
+          "page": 294,
+          "printed_page": 294,
+          "label": "李青 P.294 · 11.2 友元（11.2.1 友元函数 / 11.2.2 友元类 P.299）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 299,
-          "printed_page": 299,
-          "label": "李青 P.299 · 11.3 自动单向链表"
+          "page": 300,
+          "printed_page": 300,
+          "label": "李青 P.300 · 11.3 趣味程序——自动单向链表类"
         }
       ],
       "slide_refs": [
@@ -579,7 +744,24 @@
             ],
             "correct": 2,
             "explain": "静态成员函数没有 `this` 指针，不能直接访问非静态成员（除非显式传入某个对象参数 `obj.a`）。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "11.1",
+              "title": "静态成员",
+              "page": 288
+            },
+            {
+              "section": "11.1.1",
+              "title": "静态数据成员",
+              "page": 289
+            },
+            {
+              "section": "11.1.2",
+              "title": "静态成员函数",
+              "page": 290
+            }
+          ]
         },
         {
           "id": "L03_02",
@@ -587,13 +769,13 @@
           "why_exam": "友元非传递性近 10 年考 3 次判断；`Node` 与 `Link` / `List` 设为 `friend class` 是 2014-15 填空及 2019–2022 连续 3 年链表大题标准结构。",
           "core_idea": "友元（`friend`）= 开绿灯的朋友：在类里声明谁是友元，谁就能直接访问该类的 `private` / `protected` 成员。\n\n记住 3 个关键特点：① 友元不是类的成员函数，没有 `this` 指针，类外定义不加 `类名::`；② 单向且不具有传递性（`f` 是 `B` 的友元、`B` 是 `A` 的友元，推不出 `f` 是 `A` 的友元）；③ 不具有继承性（父亲的朋友不是儿子的朋友）。",
           "worked_example": {
-            "title": "李青 P.299 自动链表标准结构：Node 授权友元给 List",
+            "title": "李青 P.300 自动单向链表标准结构：Node 授权友元给 List",
             "source_ref": {
               "kind": "textbook",
               "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-              "page": 299,
-              "printed_page": 299,
-              "label": "李青 P.299 · 11.3 自动单向链表"
+              "page": 300,
+              "printed_page": 300,
+              "label": "李青 P.300 · 11.3 趣味程序——自动单向链表类"
             },
             "walkthrough_steps": [
               "第 1 步：`Node` 把 `data` 和 `next` 设为 `private`，外部无法篡改链表结构，只对 `List` 开放。",
@@ -616,7 +798,29 @@
             ],
             "correct": 1,
             "explain": "2012-13、2020-21、2021-22 三年原题！友元关系既不传递也不继承。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "11.2",
+              "title": "友元",
+              "page": 294
+            },
+            {
+              "section": "11.2.1",
+              "title": "友元函数",
+              "page": 294
+            },
+            {
+              "section": "11.2.2",
+              "title": "友元类",
+              "page": 299
+            },
+            {
+              "section": "11.3",
+              "title": "自动单向链表类",
+              "page": 300
+            }
+          ]
         }
       ],
       "linked_question_ids": [
@@ -644,7 +848,10 @@
         "2008-2009-Q1-08",
         "2010-2011-Q1-09",
         "2008-2009-Q1-07"
-      ]
+      ],
+      "chapter_short": "第11章",
+      "chapter_range": "课本 第11章 静态成员及友元 (11.1–11.3)",
+      "chapter_scope_note": "完整对应第11章全部 3 节（11.1 静态成员、11.2 友元、11.3 自动单向链表类）。"
     },
     {
       "id": "04",
@@ -658,28 +865,35 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 308,
           "printed_page": 308,
-          "label": "李青 P.308 · 12.1 运算符重载规则"
+          "label": "李青 P.308 · 12.1 运算符概述 & 12.2 重载运算符 (P.309)"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 314,
+          "printed_page": 314,
+          "label": "李青 P.314 · 12.2.1 重载双目与 I/O 流运算符"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 315,
           "printed_page": 315,
-          "label": "李青 P.315 · 12.2.2 前置与后置++"
+          "label": "李青 P.315 · 12.2.2 重载单目运算符（前置/后置++）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 317,
           "printed_page": 317,
-          "label": "李青 P.317 · 12.2.3 流运算符重载"
+          "label": "李青 P.317 · 12.3 自定义版字符串类——String"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 319,
-          "printed_page": 319,
-          "label": "李青 P.319 · 12.4 类型转换函数"
+          "page": 322,
+          "printed_page": 322,
+          "label": "李青 P.322 · 12.4 类型转换运算符函数"
         }
       ],
       "slide_refs": [
@@ -741,7 +955,29 @@
             ],
             "correct": 1,
             "explain": "C++ 硬性规定仅 5 个运算符不能重载：`.`、`.*`、`::`、`?:`、`sizeof`。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "12.1",
+              "title": "运算符概述",
+              "page": 308
+            },
+            {
+              "section": "12.2",
+              "title": "重载运算符",
+              "page": 309
+            },
+            {
+              "section": "12.2.1",
+              "title": "重载双目运算符",
+              "page": 313
+            },
+            {
+              "section": "12.3",
+              "title": "自定义版字符串类——String",
+              "page": 317
+            }
+          ]
         },
         {
           "id": "L04_02",
@@ -753,9 +989,9 @@
             "source_ref": {
               "kind": "textbook",
               "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-              "page": 319,
-              "printed_page": 319,
-              "label": "李青 P.319 · 12.4 类型转换函数"
+              "page": 322,
+              "printed_page": 322,
+              "label": "李青 P.322 · 12.4 类型转换运算符函数"
             },
             "walkthrough_steps": [
               "第 1 步：`operator double() const` 不写返回类型，但函数体必须 `return` 一个 `double`。",
@@ -778,7 +1014,24 @@
             ],
             "correct": 1,
             "explain": "带哑元 `int` 的是后置 `++`，按值返回旧值副本（右值），不能作左值。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "12.2.1",
+              "title": "重载 I/O 流操作运算符",
+              "page": 314
+            },
+            {
+              "section": "12.2.2",
+              "title": "重载单目运算符",
+              "page": 315
+            },
+            {
+              "section": "12.4",
+              "title": "类型转换运算符函数",
+              "page": 322
+            }
+          ]
         }
       ],
       "linked_question_ids": [
@@ -806,7 +1059,10 @@
         "2010-2011-Q1-03",
         "2013-2014-Q3-09",
         "2005-2006-Q2-05"
-      ]
+      ],
+      "chapter_short": "第12章",
+      "chapter_range": "课本 第12章 运算符重载 (12.1–12.4)",
+      "chapter_scope_note": "I/O 流重载位于 12.2.1 (P.314)，前后++位于 12.2.2 (P.315)，类型转换运算符位于 12.4 (P.322)；12.4 链表类模板部分归入 Stage 06。"
     },
     {
       "id": "05",
@@ -820,48 +1076,62 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 331,
           "printed_page": 331,
-          "label": "李青 P.331 · 13.1 继承与派生"
+          "label": "李青 P.331 · 13.1 继承与派生概述（13.1.3 访问属性 P.338）"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 343,
-          "printed_page": 343,
-          "label": "李青 P.343 · 13.2 多态性与虚函数"
+          "page": 338,
+          "printed_page": 338,
+          "label": "李青 P.338 · 13.2 派生类对象的构造"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 340,
+          "printed_page": 340,
+          "label": "李青 P.340 · 13.3 多态性（13.3.1 虚函数 P.342）"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 345,
+          "printed_page": 345,
+          "label": "李青 P.345 · 13.3.3 虚析构函数"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 348,
+          "printed_page": 348,
+          "label": "李青 P.348 · 13.3.4 纯虚函数与抽象类"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 350,
           "printed_page": 350,
-          "label": "李青 P.350 · 13.2.4 虚析构函数"
-        },
-        {
-          "kind": "textbook",
-          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 353,
-          "printed_page": 353,
-          "label": "李青 P.353 · 13.3 纯虚函数与抽象类"
+          "label": "李青 P.350 · 13.4 多重继承（虚拟继承 P.351）& 13.5 构造顺序 (P.353)"
         }
       ],
       "slide_refs": [
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP13A_继承与派生_单继承派生与类层次设计.pdf",
-          "page": 6,
-          "label": "CPP13A · P.6 · 单继承与访问控制"
+          "page": 18,
+          "label": "CPP13A · P.18 · 13.1.3 继承与访问属性"
         },
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP13B_多态性_虚函数与动态联编.pdf",
-          "page": 8,
-          "label": "CPP13B · P.8 · 虚函数与动态联编"
+          "page": 15,
+          "label": "CPP13B · P.15 · 13.3.1 虚函数与动态联编"
         },
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP13C_多态性_虚析构函数纯虚函数与抽象类.pdf",
-          "page": 6,
-          "label": "CPP13C · P.6 · 虚析构与抽象类"
+          "page": 3,
+          "label": "CPP13C · P.3 · 13.3.3 虚析构与抽象类 (P.12)"
         }
       ],
       "visualizer_ids": [
@@ -873,15 +1143,15 @@
           "id": "L05_01",
           "title": "05.1 派生类继承规则、冒号初始化基类与对象切片",
           "why_exam": "「派生类继承了基类 private 成员但不可直接访问」全 16 年考了 15 次（全库第 1 高频判断）！2020-21 `Shape/Triangle` 大题专门考冒号传参及形参遮蔽基类成员名。",
-          "core_idea": "1. private 成员到底继没继承？ 继承了！（占派生类对象的内存空间），只是派生类新函数里不能直接写名字访问，必须通过基类的 `public/protected` 函数间接访问。\n2. 构造与析构不被继承：若基类没有默认无参构造函数，派生类必须在初始化列表冒号显式调用基类构造：`Triangle(...) : Shape(3, arr)`。\n3. 对象切片（2017-18 `Language` 读程序必杀坑）：如果普通函数按值传递基类对象 `void f(Base obj)`，传入 `Derived d` 时派生类多出来的部分会被一刀切掉，`obj` 彻底变成纯 `Base` 对象，虚函数也只调基类的！",
+          "core_idea": "1. private 成员到底继没继承？ 继承了！（占派生类对象的内存空间），只是派生类新函数里不能直接写名字访问，必须通过基类的 `public/protected` 函数间接访问。\n2. 构造与析构不被继承：若基类没有默认无参构造函数，派生类必须在初始化列表冒号显式调用基类构造：`Triangle(...) : Shape(3, arr)`。\n3. 对象切片（2017-18 `Language` 读程序必杀坑）：如果普通函数按值传递基类对象 `void f(Base obj)`，传入 `Derived d` 时派生类多出来的部分会被一刀切掉，`obj` 彻底变成纯 `Base` 对象，虚函数也只调基类的！\n\n补充（13.4–13.5 多重/虚拟继承与构造顺序）：菱形继承用 `virtual` 虚基类消除二义性；完整构造顺序恒为「虚基类 → 普通基类（按继承表顺序）→ 成员对象（按声明顺序）→ 派生类自身」，析构严格逆序。",
           "worked_example": {
             "title": "2020-2021 压轴大题防坑：Shape / Triangle 继承与同名形参遮蔽",
             "source_ref": {
               "kind": "textbook",
               "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-              "page": 336,
-              "printed_page": 336,
-              "label": "李青 P.336 · 派生类构造函数与成员访问"
+              "page": 338,
+              "printed_page": 338,
+              "label": "李青 P.338 · 13.2 派生类对象的构造"
             },
             "walkthrough_steps": [
               "第 1 步：构造 `Triangle` 先走 `: Shape(3, pt)` 初始化基类成员 `num=3` 和堆数组 `this->p`，再初始化 `flag`。",
@@ -904,7 +1174,34 @@
             ],
             "correct": 1,
             "explain": "基类 `private` 成员被继承但不可直接访问；构造/析构不继承；按值传递触发对象切片，走静态联编。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "13.1",
+              "title": "继承与派生概述",
+              "page": 331
+            },
+            {
+              "section": "13.1.3",
+              "title": "派生类成员的访问属性",
+              "page": 338
+            },
+            {
+              "section": "13.2",
+              "title": "派生类对象的构造",
+              "page": 338
+            },
+            {
+              "section": "13.4",
+              "title": "多重继承与虚拟继承",
+              "page": 350
+            },
+            {
+              "section": "13.5",
+              "title": "构造顺序",
+              "page": 353
+            }
+          ]
         },
         {
           "id": "L05_02",
@@ -916,9 +1213,9 @@
             "source_ref": {
               "kind": "textbook",
               "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-              "page": 343,
-              "printed_page": 343,
-              "label": "李青 P.343 · 13.2 虚函数与动态联编"
+              "page": 342,
+              "printed_page": 342,
+              "label": "李青 P.342 · 13.3.1 虚函数"
             },
             "walkthrough_steps": [
               "第 1 步：`Display(u1)` 形参是 `const Currency& c`，内部调非虚函数 `c.Print(cout)`，编译器只认静态类型 `Currency`，输出人民币等值 `960` 而不是 `$150`！",
@@ -941,7 +1238,34 @@
             ],
             "correct": 1,
             "explain": "非虚函数按指针/引用静态类型绑定（调 `Currency::Print`）；虚函数在运行时通过 `vptr` 绑定实际对象类型（调 `USD::Output`）。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "13.3",
+              "title": "多态性",
+              "page": 340
+            },
+            {
+              "section": "13.3.1",
+              "title": "虚函数",
+              "page": 342
+            },
+            {
+              "section": "13.3.2",
+              "title": "重载运算符享受多态性",
+              "page": 345
+            },
+            {
+              "section": "13.3.3",
+              "title": "虚析构函数",
+              "page": 345
+            },
+            {
+              "section": "13.3.4",
+              "title": "纯虚函数与抽象类",
+              "page": 348
+            }
+          ]
         }
       ],
       "linked_question_ids": [
@@ -969,7 +1293,10 @@
         "2006-2007-Q1-12",
         "2006-2007-Q1-14",
         "2008-2009-Q1-10"
-      ]
+      ],
+      "chapter_short": "第13章",
+      "chapter_range": "课本 第13章 继承与多态性 (13.1–13.5)",
+      "chapter_scope_note": "完整对应第13章全部 5 节（13.1 继承概述、13.2 派生构造、13.3 多态/虚函数/虚析构/抽象类、13.4 多重与虚拟继承、13.5 构造顺序）。"
     },
     {
       "id": "06",
@@ -983,7 +1310,7 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 175,
           "printed_page": 175,
-          "label": "李青 P.175 · 6.8 函数模板"
+          "label": "李青 P.175 · 6.8 函数模板（6.8.3 重载模板函数 P.177）"
         },
         {
           "kind": "textbook",
@@ -997,7 +1324,7 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 322,
           "printed_page": 322,
-          "label": "李青 P.322 · 12.3 链表类模板"
+          "label": "李青 P.322 · 12.4 “评委评分”程序之类模板应用"
         }
       ],
       "slide_refs": [
@@ -1010,8 +1337,8 @@
         {
           "kind": "slide",
           "file": "pdfs/slides/CPP08习题课_链表_快速建表与函数模板应用.pdf",
-          "page": 6,
-          "label": "CPP08习题课 · P.6 · 链表与函数模板应用"
+          "page": 8,
+          "label": "CPP08习题课 · P.8 · 链表与函数模板应用"
         }
       ],
       "visualizer_ids": [
@@ -1053,7 +1380,24 @@
             ],
             "correct": 1,
             "explain": "`strlen(s)` 不包含字符串结束符 `'\\0'`，必须 `+ 1` 才能装下完整 C 字符串。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "6.8",
+              "title": "函数模板",
+              "page": 175
+            },
+            {
+              "section": "6.8.1",
+              "title": "描述函数模板",
+              "page": 175
+            },
+            {
+              "section": "6.8.3",
+              "title": "重载模板函数",
+              "page": 177
+            }
+          ]
         },
         {
           "id": "L06_02",
@@ -1089,7 +1433,24 @@
             ],
             "correct": 2,
             "explain": "类外定义类模板成员函数，必须同时在上方写 `template <class T>` 并在类名后加 `<T>::`。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "9.5",
+              "title": "类模板与模板类",
+              "page": 251
+            },
+            {
+              "section": "9.5.2",
+              "title": "模板类及其对象",
+              "page": 252
+            },
+            {
+              "section": "12.4",
+              "title": "“评委评分”程序之类模板应用",
+              "page": 322
+            }
+          ]
         }
       ],
       "linked_question_ids": [
@@ -1117,7 +1478,10 @@
         "2004-2005-Q4-02",
         "2005-2006-Q5-05",
         "2005-2006-Q5-02"
-      ]
+      ],
+      "chapter_short": "6.8/9.5/12.4",
+      "chapter_range": "跨章整合 · 6.8 函数模板 + 9.5 类模板 + 12.4 类模板应用",
+      "chapter_scope_note": "将分散在课本第6/9/12章的模板内容汇总为一关集中攻克，直击连续6年20分填空与类模板编程大题。"
     },
     {
       "id": "07",
@@ -1131,7 +1495,7 @@
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 82,
           "printed_page": 82,
-          "label": "李青 P.82 · 3.3 I/O 流格式控制"
+          "label": "李青 P.82 · 3.5 I/O 流格式控制"
         },
         {
           "kind": "textbook",
@@ -1143,16 +1507,23 @@
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-          "page": 368,
-          "printed_page": 368,
-          "label": "李青 P.368 · 14.2 文件 I/O 流"
+          "page": 367,
+          "printed_page": 367,
+          "label": "李青 P.367 · 14.2 文件 I/O 流"
+        },
+        {
+          "kind": "textbook",
+          "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
+          "page": 375,
+          "printed_page": 375,
+          "label": "李青 P.375 · 14.3 字符串 I/O 流"
         },
         {
           "kind": "textbook",
           "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
           "page": 383,
           "printed_page": 383,
-          "label": "李青 P.383 · 15.2 异常处理"
+          "label": "李青 P.383 · 15.2 异常处理的方法"
         }
       ],
       "slide_refs": [
@@ -1187,9 +1558,9 @@
             "source_ref": {
               "kind": "textbook",
               "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-              "page": 368,
-              "printed_page": 368,
-              "label": "李青 P.368 · 14.2 文件 I/O 流"
+              "page": 367,
+              "printed_page": 367,
+              "label": "李青 P.367 · 14.2 文件 I/O 流"
             },
             "walkthrough_steps": [
               "第 1 步：`setw(10)` 只影响紧跟在后面的 `\"Zhang\"`（左对齐占 10 列），后面的浮点数不再受 `setw(10)` 影响。",
@@ -1212,7 +1583,29 @@
             ],
             "correct": 1,
             "explain": "`setw(4)` 仅对紧随其后的 `7` 有效（输出 `0007`），对后面的 `8` 失效（输出 `8`）；而 `setfill('0')` 会持久保留。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "3.5",
+              "title": "I/O 流格式控制",
+              "page": 82
+            },
+            {
+              "section": "14.1",
+              "title": "标准 I/O 流",
+              "page": 361
+            },
+            {
+              "section": "14.2",
+              "title": "文件 I/O 流",
+              "page": 367
+            },
+            {
+              "section": "14.3",
+              "title": "字符串 I/O 流",
+              "page": 375
+            }
+          ]
         },
         {
           "id": "L07_02",
@@ -1249,10 +1642,48 @@
             ],
             "correct": 2,
             "explain": "异常捕获不做 `int -> double` 隐式算术转换，`catch (double e)` 无法捕获 `int` 异常。"
-          }
+          },
+          "textbook_sections": [
+            {
+              "section": "15.1",
+              "title": "异常处理的概念",
+              "page": 383
+            },
+            {
+              "section": "15.2",
+              "title": "异常处理的方法",
+              "page": 383
+            },
+            {
+              "section": "15.2.1",
+              "title": "抛掷异常",
+              "page": 383
+            },
+            {
+              "section": "15.2.2",
+              "title": "圈定及捕捉处理",
+              "page": 385
+            }
+          ]
         }
       ],
-      "linked_question_ids": []
+      "linked_question_ids": [
+        "2004-2005-Q4-02",
+        "2004-2005-Q4-03",
+        "2006-2007-Q3-01",
+        "2008-2009-Q3-03",
+        "2008-2009-Q3-04",
+        "2010-2011-Q3-01",
+        "2012-2013-Q2-01",
+        "2014-2015-Q4-01",
+        "2015-2016-Q3-01",
+        "2016-2017-Q4-01",
+        "2017-2018-Q4-01",
+        "2020-2021-Q3-01"
+      ],
+      "chapter_short": "3.5/14-15章",
+      "chapter_range": "跨章整合 · 3.5 流格式 + 第14章 I/O流 + 第15章 异常处理",
+      "chapter_scope_note": "汇总课本 3.5 格式控制、第14章（14.1 标准流 / 14.2 文件流 / 14.3 字符串流）与第15章异常处理。"
     }
   ]
 }

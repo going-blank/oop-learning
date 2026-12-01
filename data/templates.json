@@ -14,9 +14,9 @@
       "ref": {
         "kind": "textbook",
         "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-        "page": 271,
-        "printed_page": 271,
-        "label": "李青 P.271 · String 深拷贝"
+        "page": 317,
+        "printed_page": 317,
+        "label": "李青 P.317 · 12.3 自定义版字符串类——String"
       }
     },
     {
@@ -88,7 +88,7 @@
         "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
         "page": 322,
         "printed_page": 322,
-        "label": "李青 P.322 · 链表类模板"
+        "label": "李青 P.322 · 12.4 “评委评分”程序之类模板应用"
       }
     },
     {
@@ -104,9 +104,9 @@
       "ref": {
         "kind": "textbook",
         "file": "pdfs/textbook/C++程序设计基础教程_李青.pdf",
-        "page": 343,
-        "printed_page": 343,
-        "label": "李青 P.343 · 虚函数与抽象类"
+        "page": 342,
+        "printed_page": 342,
+        "label": "李青 P.342 · 13.3.1 虚函数"
       }
     },
     {

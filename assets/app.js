@@ -133,6 +133,7 @@ const app = {
     libSubTab: 'slides',
     slideSearch: '',
     tocSearch: '',
+    tocStageFilter: 'all', // 'all' | 'core' | '00'..'07'
     fcSubTab: 'cards',
     fcDeck: 'all',      // 'all' | 'concepts' | 'templates'
     fcFilter: 'all',    // 'all' | 'new' | 'review' | 'good'
@@ -951,6 +952,20 @@ function renderLessonCardHtml(stage, les, lidx) {
       </div>`
     : '';
 
+  const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
+  const tbSecHtml = Array.isArray(les.textbook_sections) && les.textbook_sections.length
+    ? `<div class="lesson-toc-bar" aria-label="本节对应课本目录">
+        <span class="lesson-toc-lbl">课本目录</span>
+        ${les.textbook_sections.map((s) => `<button type="button" class="lesson-toc-chip pdf-chip"
+          data-pdf-file="${escHtml(tbFile)}"
+          data-pdf-page="${Number(s.page) || 1}"
+          data-pdf-printed-page="${Number(s.page) || 1}"
+          data-pdf-label="${escHtml(`李青 P.${s.page} · ${s.section} ${s.title}`)}">
+          <span class="tabular">${escHtml(s.section)}</span> ${escHtml(s.title)} <span class="tabular muted">P.${Number(s.page)}</span>
+        </button>`).join('')}
+      </div>`
+    : '';
+
   return `<article class="lesson-card" id="lesson-${escHtml(les.id)}" data-lesson-idx="${lidx}">
     <div class="lesson-head">
       <div style="min-width:0;">
@@ -961,6 +976,7 @@ function renderLessonCardHtml(stage, les, lidx) {
         ${rec.completed ? '✓ 已通关' : '标记通关'}
       </button>
     </div>
+    ${tbSecHtml}
     <div class="lesson-body">
       <div class="lesson-step-block">
         <div class="lesson-step-label">01 // 考纲与大白话核心</div>
@@ -1017,9 +1033,10 @@ function renderCurriculum() {
       const ls = st.lessons || [];
       const done = ls.filter((l) => app.state.lessons[l.id]?.completed).length;
       const allDone = ls.length > 0 && done === ls.length;
-      return `<button type="button" class="stage-pill ${idx === activeIdx ? 'active' : ''}" data-stage-idx="${idx}">
+      return `<button type="button" class="stage-pill ${idx === activeIdx ? 'active' : ''}" data-stage-idx="${idx}" title="${escHtml(st.chapter_range || st.title || '')}">
         <span class="stage-pill-code tabular">${escHtml(code)}</span>
         <span class="stage-pill-name">${escHtml(shortName)}</span>
+        ${st.chapter_short ? `<span class="stage-pill-ch tabular">${escHtml(st.chapter_short)}</span>` : ''}
         <span class="stage-pill-prog tabular ${allDone ? 'done' : ''}">${done}/${ls.length}</span>
       </button>`;
     })
@@ -1036,6 +1053,17 @@ function renderCurriculum() {
 
   const linkedIds = stage.linked_question_ids || [];
   const lessonsHtml = lessons.map((les, lidx) => renderLessonCardHtml(stage, les, lidx)).join('');
+  const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
+  const mapRowsHtml = stages.map((st, idx) => {
+    const firstPage = st.textbook_refs?.[0]?.page || 1;
+    const isCur = idx === activeIdx;
+    return `<tr class="${isCur ? 'is-active' : ''}">
+      <td class="tabular"><button type="button" class="btn btn-sm ${isCur ? 'btn-accent' : ''}" data-stage-idx="${idx}">S${escHtml(st.code)} ${escHtml(STAGE_SHORT_NAMES[st.code] || '')}</button></td>
+      <td>${escHtml(st.chapter_range || st.chapter_short || '')}</td>
+      <td class="muted">${escHtml(st.chapter_scope_note || '')}</td>
+      <td class="tabular"><button type="button" class="btn btn-sm pdf-chip" data-pdf-file="${escHtml(tbFile)}" data-pdf-page="${firstPage}" data-pdf-printed-page="${firstPage}" data-pdf-label="${escHtml(`李青 P.${firstPage} · Stage ${st.code}`)}">P.${firstPage}</button></td>
+    </tr>`;
+  }).join('');
 
   pane.innerHTML = `
     <div class="stage-rail" id="stageRail" role="tablist" aria-label="8关课程导航">${railHtml}</div>
@@ -1045,6 +1073,7 @@ function renderCurriculum() {
         <div style="min-width:0;">
           <div class="tag-row" style="margin-bottom:4px;">
             <span class="tag tag-accent tabular">STAGE ${escHtml(stage.code)}</span>
+            ${stage.chapter_range ? `<span class="tag tag-chapter">${escHtml(stage.chapter_range)}</span>` : ''}
             <span class="tag tabular">${escHtml(stage.exam_weight || '')}</span>
           </div>
           <h2 class="card-title">${escHtml(stage.title || '')}</h2>
@@ -1057,9 +1086,19 @@ function renderCurriculum() {
       <details class="stage-refs-details" ${window.innerWidth >= 900 ? 'open' : ''}>
         <summary class="stage-refs-summary">原书精读 · 对应课件 · 交互图解快捷入口</summary>
         <div class="stage-refs-body">
+          ${stage.chapter_scope_note ? `<div class="stage-scope-note">${escHtml(stage.chapter_scope_note)} <button type="button" class="btn-link-inline" data-open-toc-stage="${escHtml(stage.code)}">在原书目录中查看本关章节 →</button></div>` : ''}
           ${tbChips ? `<div class="ref-line"><span class="ref-lbl">原书</span><div>${tbChips}</div></div>` : ''}
           ${slideChips ? `<div class="ref-line"><span class="ref-lbl">课件</span><div>${slideChips}</div></div>` : ''}
           ${vizBtns ? `<div class="ref-line"><span class="ref-lbl">实验</span><div style="display:flex;flex-wrap:wrap;gap:6px;">${vizBtns}</div></div>` : ''}
+        </div>
+      </details>
+      <details class="toc-map-details">
+        <summary class="stage-refs-summary">查看「课本第 1–15 章 ↔ 8 关冲刺课程」总对照表</summary>
+        <div class="toc-map-wrap">
+          <table class="toc-map-table">
+            <thead><tr><th>冲刺关卡</th><th>对应李青教材章节</th><th>覆盖与跨章说明</th><th>原书</th></tr></thead>
+            <tbody>${mapRowsHtml}</tbody>
+          </table>
         </div>
       </details>
     </div>
@@ -1141,6 +1180,16 @@ function bindCurriculumDelegation() {
       app.state.lessons[lid] = { ...prev, completed: !prev.completed, updatedAt: Date.now() };
       markStateChanged(true);
       updateSingleLessonCard(lid);
+      return;
+    }
+
+    const tocStageBtn = e.target.closest('[data-open-toc-stage]');
+    if (tocStageBtn) {
+      pushViewHistory(captureCurrentViewSnapshot());
+      app.ui.libSubTab = 'toc';
+      app.ui.tocStageFilter = tocStageBtn.dataset.openTocStage || 'all';
+      app.ui.tocSearch = '';
+      switchTab('library', { recordHistory: false });
       return;
     }
 
@@ -2928,23 +2977,48 @@ function renderTocListOnly() {
   const tocEntries = app.data.toc?.entries || app.data.toc?.toc || [];
   const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
   const kw = (app.ui.tocSearch || '').trim().toLowerCase();
-  const filteredToc = kw
-    ? tocEntries.filter((it) => `${it.title || ''} ${it.printed_page ?? ''} ${it.pdf_page ?? ''}`.toLowerCase().includes(kw))
-    : tocEntries;
+  const stFilter = app.ui.tocStageFilter || 'all';
+
+  const filteredToc = tocEntries.filter((it) => {
+    if (stFilter === 'core') {
+      if (!it.core) return false;
+    } else if (stFilter !== 'all') {
+      const matchPrimary = it.stage === stFilter;
+      const matchExtra = Array.isArray(it.extra_stages) && it.extra_stages.includes(stFilter);
+      if (!matchPrimary && !matchExtra) return false;
+    }
+    if (!kw) return true;
+    return `${it.title || ''} ${it.printed_page ?? ''} ${it.pdf_page ?? ''} s${it.stage || ''}`.toLowerCase().includes(kw);
+  });
 
   host.innerHTML = filteredToc.length
     ? filteredToc.map((it) => {
         const lvl = Math.min(3, Math.max(1, Number(it.level) || 1));
         const pdfP = Number(it.pdf_page ?? it.page ?? 1);
         const prP = it.printed_page ?? pdfP;
-        return `<button type="button" class="toc-row lvl-${lvl}"
-          data-pdf-file="${escHtml(tbFile)}"
-          data-pdf-page="${pdfP}"
-          data-pdf-printed-page="${prP}"
-          data-pdf-label="${escHtml(`李青 P.${prP} · ${String(it.title || '').trim()}`)}">
-          <span>${escHtml(it.title || '')}</span>
-          <span class="toc-page tabular">P.${prP}</span>
-        </button>`;
+        const stBadges = [];
+        if (it.core && it.stage) {
+          const sn = STAGE_SHORT_NAMES[it.stage] || '';
+          stBadges.push(`<button type="button" class="toc-jump-stage tabular" data-jump-stage="${escHtml(it.stage)}" data-jump-lesson="${escHtml(it.lesson_id || '')}" title="前往 Stage ${escHtml(it.stage)} ${escHtml(sn)} 对应课程">S${escHtml(it.stage)} ${escHtml(sn)}</button>`);
+        }
+        if (Array.isArray(it.extra_stages)) {
+          it.extra_stages.forEach((es, idx) => {
+            const sn = STAGE_SHORT_NAMES[es] || '';
+            const elid = Array.isArray(it.extra_lesson_ids) ? (it.extra_lesson_ids[idx] || '') : '';
+            stBadges.push(`<button type="button" class="toc-jump-stage tabular" data-jump-stage="${escHtml(es)}" data-jump-lesson="${escHtml(elid)}" title="前往 Stage ${escHtml(es)} ${escHtml(sn)} 对应课程">S${escHtml(es)} ${escHtml(sn)}</button>`);
+          });
+        }
+        return `<div class="toc-row toc-row-split lvl-${lvl}">
+          <button type="button" class="toc-main-btn"
+            data-pdf-file="${escHtml(tbFile)}"
+            data-pdf-page="${pdfP}"
+            data-pdf-printed-page="${prP}"
+            data-pdf-label="${escHtml(`李青 P.${prP} · ${String(it.title || '').trim()}`)}">
+            <span class="toc-title-txt">${escHtml(it.title || '')}</span>
+            <span class="toc-page tabular">P.${prP}</span>
+          </button>
+          ${stBadges.length ? `<span class="toc-stage-actions">${stBadges.join('')}</span>` : ''}
+        </div>`;
       }).join('')
     : '<div style="padding:14px;" class="muted">无匹配目录条目</div>';
 }
@@ -2955,6 +3029,8 @@ function renderLibrary() {
 
   const sub = app.ui.libSubTab;
   const slidesData = app.data.slides || { files: [], pages: [] };
+  const tocEntries = app.data.toc?.entries || app.data.toc?.toc || [];
+  const tocCount = tocEntries.length;
   const pageOffset = Number(app.data.toc?.page_offset || 0);
 
   let contentHtml = '';
@@ -2985,16 +3061,25 @@ function renderLibrary() {
     `;
   } else if (sub === 'toc') {
     const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
+    const stFilter = app.ui.tocStageFilter || 'all';
+    const stageFilters = [
+      { key: 'all', label: '全部章节' },
+      { key: 'core', label: '仅考纲核心' },
+      ...Object.entries(STAGE_SHORT_NAMES).map(([k, v]) => ({ key: k, label: `S${k} ${v}` })),
+    ];
     contentHtml = `
       <div class="card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
           <div>
-            <strong>《C++程序设计基础教程》（李青编著）· 242 条书签目录</strong>
-            <div class="muted" style="font-size:0.82em;">已校准 1:1 页码偏移 (page_offset=${pageOffset})，点选即开原书对应页</div>
+            <strong>《C++程序设计基础教程》（李青编著）· ${tocCount} 条精确目录</strong>
+            <div class="muted" style="font-size:0.82em;">已与原书印刷目录 1:1 校准 (page_offset=${pageOffset})；点章节开原书，点右侧 S0X 徽章直达对应课程</div>
           </div>
           <button type="button" class="btn btn-sm pdf-chip" data-pdf-file="${escHtml(tbFile)}" data-pdf-page="1" data-pdf-label="李青教材 · 第1页">打开第 1 页</button>
         </div>
-        <input id="libTocSearch" type="search" class="f-input" placeholder="搜索章节或页码（如：第9章、指针、虚函数、244）..." value="${escHtml(app.ui.tocSearch)}">
+        <input id="libTocSearch" type="search" class="f-input" placeholder="搜索章节、页码或关卡（如：第10章、虚函数、263、S05）..." value="${escHtml(app.ui.tocSearch)}">
+        <div class="chip-rail" style="margin-top:8px;" id="libTocStageRail" aria-label="按课程阶段筛选教材目录">
+          ${stageFilters.map((f) => `<button type="button" class="chip-btn ${stFilter === f.key ? 'active' : ''}" data-toc-stage-filter="${escHtml(f.key)}">${escHtml(f.label)}</button>`).join('')}
+        </div>
       </div>
       <div class="card" style="padding:0;max-height:620px;overflow-y:auto;" id="libTocListHost"></div>
     `;
@@ -3033,7 +3118,7 @@ function renderLibrary() {
   pane.innerHTML = `
     <div class="chip-rail" style="margin-bottom:12px;">
       <button type="button" class="chip-btn ${sub === 'slides' ? 'active' : ''}" data-lib-sub="slides">课件全文检索 (937页)</button>
-      <button type="button" class="chip-btn ${sub === 'toc' ? 'active' : ''}" data-lib-sub="toc">李青教材目录 (242条)</button>
+      <button type="button" class="chip-btn ${sub === 'toc' ? 'active' : ''}" data-lib-sub="toc">李青教材目录 (${tocCount}条)</button>
       <button type="button" class="chip-btn ${sub === 'exams' ? 'active' : ''}" data-lib-sub="exams">历年原卷 & 手写版 (23份)</button>
     </div>
     ${contentHtml}
@@ -3070,6 +3155,44 @@ function renderLibrary() {
       tocInput.addEventListener('input', (e) => {
         app.ui.tocSearch = e.target.value;
         renderTocListOnly();
+      });
+    }
+    const stageRail = document.getElementById('libTocStageRail');
+    if (stageRail) {
+      stageRail.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toc-stage-filter]');
+        if (!btn) return;
+        app.ui.tocStageFilter = btn.dataset.tocStageFilter || 'all';
+        stageRail.querySelectorAll('[data-toc-stage-filter]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderTocListOnly();
+      });
+    }
+    const tocHost = document.getElementById('libTocListHost');
+    if (tocHost) {
+      tocHost.addEventListener('click', (e) => {
+        const jmp = e.target.closest('[data-jump-stage]');
+        if (!jmp) return;
+        const stCode = jmp.dataset.jumpStage;
+        const lid = jmp.dataset.jumpLesson;
+        const stages = app.data.curriculum?.stages || [];
+        const sIdx = stages.findIndex((s) => s.code === stCode);
+        if (sIdx >= 0) {
+          pushViewHistory(captureCurrentViewSnapshot());
+          app.ui.activeStageIdx = sIdx;
+          switchTab('curriculum', { recordHistory: false });
+          if (lid) {
+            requestAnimationFrame(() => {
+              const card = document.getElementById(`lesson-${lid}`);
+              if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                card.classList.add('lesson-flash');
+                setTimeout(() => card.classList.remove('lesson-flash'), 1200);
+              }
+            });
+          }
+        }
       });
     }
   }
