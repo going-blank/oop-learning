@@ -608,7 +608,7 @@ function updateTopStats() {
   for (const st of stages) {
     const ls = st.lessons || [];
     totalLessons += ls.length;
-    const stDone = ls.filter((l) => app.state.lessons[l.id]?.completed).length;
+    const stDone = ls.filter((l) => getLessonMastery(l).isMastered).length;
     doneLessons += stDone;
     if (ls.length > 0 && stDone === ls.length) doneStages += 1;
   }
@@ -878,66 +878,219 @@ function renderCurrentTab() {
   else if (app.tab === 'sync') renderSync();
 }
 
-/* ---------------- 01 Curriculum (Compact Swiss Stage Rail + Partial Updates) ---------------- */
-function renderLessonCardHtml(stage, les, lidx) {
-  const rec = app.state.lessons[les.id] || {};
-  const lUi = app.ui.lessonOpen[les.id] || { example: false, stepIdx: 0 };
-  const we = les.worked_example || null;
-  const steps = Array.isArray(we?.walkthrough_steps) ? we.walkthrough_steps : [];
-  const stepIdx = Math.min(Math.max(0, lUi.stepIdx || 0), Math.max(0, steps.length - 1));
-  const mc = les.mini_check || null;
-  const userChoice = rec.miniChoice;
+/* ---------------- 01 Curriculum (Interactive Textbook Replacement + Evidence-Based Mastery) ---------------- */
+function getLessonChecks(les) {
+  if (Array.isArray(les?.checks) && les.checks.length) return les.checks;
+  if (les?.mini_check) return [les.mini_check];
+  return [];
+}
 
-  const mcHtml = mc
-    ? `<div class="lesson-step-block">
-        <div class="lesson-step-label">03 // 1分钟热身小测</div>
-        <div style="font-weight:700;margin-bottom:8px;">${renderInlineMd(mc.q || '')}</div>
-        <div class="opt-list">
-          ${(mc.choices || [])
-            .map((c, ci) => {
-              let cls = 'opt-btn';
-              if (userChoice !== undefined && userChoice !== null) {
-                if (ci === mc.correct) cls += userChoice === ci ? ' selected-ok' : ' reveal-ok';
-                else if (ci === userChoice) cls += ' selected-bad';
-              }
-              const letter = String.fromCharCode(65 + ci);
-              return `<button type="button" class="${cls}" data-mc-lesson="${escHtml(les.id)}" data-mc-choice="${ci}">
-                <span class="opt-key">${letter}</span>
-                <span>${renderInlineMd(c)}</span>
-              </button>`;
-            })
-            .join('')}
-        </div>
-        ${
-          userChoice !== undefined && userChoice !== null
-            ? `<div class="disc-panel"><strong>${userChoice === mc.correct ? '回答正确' : '再对照一下'}：</strong>${renderInlineMd(mc.explain || '')}</div>`
-            : ''
-        }
+function getLessonCheckAnswers(les) {
+  const rec = app.state.lessons[les.id] || {};
+  const map = { ...(rec.checks || {}) };
+  if (map[0] === undefined && rec.miniChoice !== undefined && rec.miniChoice !== null) {
+    map[0] = rec.miniChoice;
+  }
+  return map;
+}
+
+function getLessonMastery(les) {
+  const rec = app.state.lessons[les.id] || {};
+  const checks = getLessonChecks(les);
+  const ansMap = getLessonCheckAnswers(les);
+  let answeredCount = 0;
+  let passedCount = 0;
+  checks.forEach((ck, i) => {
+    const chosen = ansMap[i];
+    if (chosen !== undefined && chosen !== null) {
+      answeredCount += 1;
+      if (Number(chosen) === Number(ck.correct)) passedCount += 1;
+    }
+  });
+  const allPassed = checks.length > 0 && passedCount === checks.length;
+  const manualMastered = Boolean(rec.manualMastered);
+  const isMastered = allPassed || manualMastered;
+  const status = isMastered ? 'mastered' : (answeredCount > 0 ? 'learning' : 'todo');
+  return { total: checks.length, answeredCount, passedCount, allPassed, manualMastered, isMastered, status, ansMap };
+}
+
+function shortenRefLabel(ref) {
+  const raw = String(ref?.label || '').trim();
+  if (!raw) return '打开文档';
+  return raw
+    .replace(/^李青\s+/, '')
+    .replace(/\s*·\s*/, ' ')
+    .replace(/（[^）]{14,}）/g, '');
+}
+
+function renderAnnotatedCpp(code) {
+  const lines = String(code || '').replace(/\r\n/g, '\n').split('\n');
+  const tokRe = /(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)|\b(alignas|auto|bool|break|case|catch|char|class|const|constexpr|continue|default|delete|do|double|else|enum|explicit|extern|false|float|for|friend|goto|if|inline|int|long|mutable|namespace|new|noexcept|nullptr|NULL|operator|override|private|protected|public|return|short|signed|sizeof|static|struct|switch|template|this|throw|true|try|typedef|typename|unsigned|using|virtual|void|while|cout|cin|endl|ostream|istream|ifstream|ofstream|fstream|istringstream|ostringstream|string|ios)\b/g;
+  const htmlLines = lines.map((line) => {
+    const cmIdx = line.indexOf('//');
+    const codePart = cmIdx >= 0 ? line.slice(0, cmIdx) : line;
+    const cmPart = cmIdx >= 0 ? line.slice(cmIdx) : '';
+    const safeCode = escHtml(codePart).replace(tokRe, (m, strLit, kw) => {
+      if (strLit) return `<span class="cpp-str">${strLit}</span>`;
+      if (kw) return `<span class="cpp-kw">${kw}</span>`;
+      return m;
+    });
+    let safeCm = '';
+    if (cmPart) {
+      const isHighlight = /^\/\/\s*(★|关键|易错|注意|钩子|核心|陷阱)/.test(cmPart);
+      safeCm = `<span class="${isHighlight ? 'cpp-cm-hl' : 'cpp-cm'}">${escHtml(cmPart)}</span>`;
+    }
+    return safeCode + safeCm;
+  });
+  return `<pre class="annotated-code"><code>${htmlLines.join('\n')}</code></pre>`;
+}
+
+function renderTopicBlockHtml(les, topic, tidx, totalTopics, showAll) {
+  const pointsHtml = Array.isArray(topic.points) && topic.points.length
+    ? `<ul class="topic-points">${topic.points.map((p) => `<li>${renderInlineMd(p)}</li>`).join('')}</ul>`
+    : '';
+
+  const tableHtml = topic.table && Array.isArray(topic.table.headers) && Array.isArray(topic.table.rows)
+    ? `<div class="table-wrap" style="margin:8px 0;">
+        <table class="topic-mini-table">
+          <thead><tr>${topic.table.headers.map((h) => `<th>${escHtml(h)}</th>`).join('')}</tr></thead>
+          <tbody>${topic.table.rows.map((row) => `<tr>${row.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
       </div>`
     : '';
 
-  const pitfallsHtml = Array.isArray(les.pitfalls) && les.pitfalls.length
-    ? `<ul class="pitfall-list">${les.pitfalls.map((p) => `<li>${renderInlineMd(p)}</li>`).join('')}</ul>`
+  const codeHtml = topic.code
+    ? `<div class="topic-code-wrap">
+        <div class="topic-code-head">
+          <span class="tabular muted">${escHtml(topic.code_title || '精译代码与难点批注')}</span>
+          <button type="button" class="btn-link-inline" data-copy-topic-code="${escHtml(les.id)}" data-topic-idx="${tidx}">复制代码</button>
+        </div>
+        ${renderAnnotatedCpp(topic.code)}
+      </div>`
     : '';
 
+  const hooksHtml = Array.isArray(topic.hooks) && topic.hooks.length
+    ? `<div class="lesson-hooks">
+        ${topic.hooks.map((h) => `<details class="lesson-hook">
+          <summary class="lesson-hook-q">${renderInlineMd(h.q || '')}</summary>
+          <div class="lesson-hook-a">${renderInlineMd(h.a || '')}</div>
+        </details>`).join('')}
+      </div>`
+    : '';
+
+  const navFoot = !showAll
+    ? `<div class="topic-step-foot">
+        <button type="button" class="btn btn-sm" data-lesson-topic="${escHtml(les.id)}" data-topic-idx="${tidx - 1}" ${tidx <= 0 ? 'disabled' : ''}>← 上一要点</button>
+        ${tidx < totalTopics - 1
+          ? `<button type="button" class="btn btn-sm btn-primary" data-lesson-topic="${escHtml(les.id)}" data-topic-idx="${tidx + 1}">下一要点：${escHtml(les.topics[tidx + 1]?.short_title || les.topics[tidx + 1]?.title || '')} →</button>`
+          : `<button type="button" class="btn btn-sm btn-primary" data-scroll-checks="${escHtml(les.id)}">进入随堂检验 ↓</button>`}
+      </div>`
+    : '';
+
+  return `<div class="topic-panel">
+    ${showAll ? `<div class="topic-all-head"><span class="tabular">${tidx + 1}.</span> ${escHtml(topic.title || '')}</div>` : ''}
+    ${topic.summary ? `<p class="topic-summary">${renderInlineMd(topic.summary)}</p>` : ''}
+    ${pointsHtml}
+    ${tableHtml}
+    ${codeHtml}
+    ${hooksHtml}
+    ${navFoot}
+  </div>`;
+}
+
+function renderLessonCardHtml(stage, les, lidx) {
+  const mastery = getLessonMastery(les);
+  const lUi = app.ui.lessonOpen[les.id] || { topicIdx: 0, showAllTopics: false, example: false, stepIdx: 0 };
+  const topics = Array.isArray(les.topics) ? les.topics : [];
+  const topicIdx = Math.min(Math.max(0, lUi.topicIdx || 0), Math.max(0, topics.length - 1));
+  const we = les.worked_example || null;
+  const steps = Array.isArray(we?.walkthrough_steps) ? we.walkthrough_steps : [];
+  const stepIdx = Math.min(Math.max(0, lUi.stepIdx || 0), Math.max(0, steps.length - 1));
+  const checks = getLessonChecks(les);
+  const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
+  const lessonQids = Array.isArray(les.linked_question_ids) && les.linked_question_ids.length
+    ? les.linked_question_ids
+    : (stage.linked_question_ids || []);
+
+  // Status badge on header (evidence-based, never arbitrary)
+  let statusBadgeHtml = '';
+  if (mastery.isMastered) {
+    statusBadgeHtml = `<span class="lesson-status-pill is-mastered" title="已通过本节随堂检验或手动标为掌握">✓ 已掌握</span>`;
+  } else if (mastery.status === 'learning') {
+    statusBadgeHtml = `<button type="button" class="lesson-status-pill is-learning" data-scroll-checks="${escHtml(les.id)}" title="前往完成剩余随堂检验">学习中 · ${mastery.passedCount}/${mastery.total}</button>`;
+  } else {
+    statusBadgeHtml = `<button type="button" class="lesson-status-pill is-todo" data-scroll-checks="${escHtml(les.id)}" title="完成底部随堂检验即可自动掌握">待自测 0/${mastery.total}</button>`;
+  }
+
+  // Quiet inline textbook anchor links inside header
+  const tbInlineHtml = Array.isArray(les.textbook_sections) && les.textbook_sections.length
+    ? `<div class="lesson-sec-inline">
+        <span class="muted">原书对应：</span>
+        ${les.textbook_sections.map((s) => `<button type="button" class="lesson-sec-link pdf-chip"
+          data-pdf-file="${escHtml(tbFile)}"
+          data-pdf-page="${Number(s.page) || 1}"
+          data-pdf-printed-page="${Number(s.page) || 1}"
+          data-pdf-label="${escHtml(`李青 P.${s.page} · ${s.section} ${s.title}`)}">§${escHtml(s.section)} ${escHtml(s.title)} <span class="tabular">P.${Number(s.page)}</span></button>`).join('')}
+      </div>`
+    : '';
+
+  // Layer 1: Structured knowledge topics (with segmented tabs + "expand all" option)
+  let knowledgeHtml = '';
+  if (topics.length) {
+    const tabBtns = topics.map((t, ti) => `<button type="button" class="topic-tab ${!lUi.showAllTopics && ti === topicIdx ? 'active' : ''}" data-lesson-topic="${escHtml(les.id)}" data-topic-idx="${ti}">
+      <span class="tabular">${ti + 1}.</span> ${escHtml(t.short_title || t.title || '')}
+    </button>`).join('');
+    const panelsHtml = lUi.showAllTopics
+      ? topics.map((t, ti) => renderTopicBlockHtml(les, t, ti, topics.length, true)).join('')
+      : renderTopicBlockHtml(les, topics[topicIdx], topicIdx, topics.length, false);
+    knowledgeHtml = `<div class="lesson-step-block">
+      <div class="topic-bar-row">
+        <div class="topic-tabs" role="tablist" aria-label="本节核心知识点">${tabBtns}</div>
+        <button type="button" class="btn-link-inline topic-mode-toggle" data-toggle-all-topics="${escHtml(les.id)}">
+          ${lUi.showAllTopics ? '分步阅读' : '展开全部'}
+        </button>
+      </div>
+      ${panelsHtml}
+    </div>`;
+  } else if (les.core_idea) {
+    knowledgeHtml = `<div class="lesson-step-block"><p style="margin:4px 0;">${renderInlineMd(les.core_idea)}</p></div>`;
+  }
+
+  // Layer 2: Worked example (collapsible + runnable with g++)
+  const cppSt = lUi.cppRun || null;
   const exHtml = we
     ? `<div class="lesson-step-block">
-        <div class="lesson-step-label">02 // 课本例题步进拆解</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <div class="lesson-subhead">
           <button type="button" class="btn btn-sm ${lUi.example ? 'btn-primary' : ''}" data-toggle-example="${escHtml(les.id)}">
-            ${lUi.example ? '收起例题拆解' : `点开课本例题：${escHtml(we.title || '步进拆解')}`}
+            ${lUi.example ? '收起综合代码推演' : `综合代码推演：${escHtml(we.title || '完整示例')}`}
           </button>
-          ${we.source_ref ? renderPdfChip(we.source_ref) : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${we.source_ref ? renderPdfChip({ ...we.source_ref, label: shortenRefLabel(we.source_ref) }) : ''}
+          </div>
         </div>
         ${
           lUi.example
             ? `<div class="walkthrough-box">
-                <div style="font-weight:800;margin-bottom:6px;">${escHtml(we.title || '')}</div>
-                ${we.code_html || (we.code_raw ? `<pre><code>${escHtml(we.code_raw)}</code></pre>` : '')}
+                <div class="topic-code-head" style="margin-bottom:6px;">
+                  <strong>${escHtml(we.title || '')}</strong>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    ${app.cppRunnerAvailable && we.code_raw ? `<button type="button" class="btn btn-sm btn-primary" data-run-lesson-cpp="${escHtml(les.id)}" ${cppSt?.running ? 'disabled' : ''}>${cppSt?.running ? '编译运行中...' : '▶ 运行验证'}</button>` : ''}
+                    ${we.code_raw ? `<button type="button" class="btn btn-sm" data-copy-lesson-we="${escHtml(les.id)}">复制源码</button>` : ''}
+                  </div>
+                </div>
+                ${we.code_raw ? renderAnnotatedCpp(we.code_raw) : (we.code_html || '')}
+                ${cppSt
+                  ? renderCppRunResultHtml(cppSt)
+                  : (we.cpp_output
+                    ? `<div class="cpp-verify-box" style="margin-top:8px;">
+                        <div class="cpp-verify-bar"><span class="tabular" style="font-weight:700;color:var(--ok);">✓ g++ -std=c++17 实测输出</span></div>
+                        <pre class="cpp-terminal">${escHtml(we.cpp_output)}</pre>
+                      </div>`
+                    : '')}
                 ${
                   steps.length
                     ? `<div class="walk-step-text">
-                        <div class="tabular muted" style="font-size:0.78em;font-weight:800;margin-bottom:4px;">STEP ${stepIdx + 1} / ${steps.length}</div>
+                        <div class="tabular muted" style="font-size:0.78em;font-weight:700;margin-bottom:4px;">推演步骤 ${stepIdx + 1} / ${steps.length}</div>
                         <div>${renderInlineMd(steps[stepIdx])}</div>
                       </div>
                       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -952,40 +1105,83 @@ function renderLessonCardHtml(stage, les, lidx) {
       </div>`
     : '';
 
-  const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
-  const tbSecHtml = Array.isArray(les.textbook_sections) && les.textbook_sections.length
-    ? `<div class="lesson-toc-bar" aria-label="本节对应课本目录">
-        <span class="lesson-toc-lbl">课本目录</span>
-        ${les.textbook_sections.map((s) => `<button type="button" class="lesson-toc-chip pdf-chip"
-          data-pdf-file="${escHtml(tbFile)}"
-          data-pdf-page="${Number(s.page) || 1}"
-          data-pdf-printed-page="${Number(s.page) || 1}"
-          data-pdf-label="${escHtml(`李青 P.${s.page} · ${s.section} ${s.title}`)}">
-          <span class="tabular">${escHtml(s.section)}</span> ${escHtml(s.title)} <span class="tabular muted">P.${Number(s.page)}</span>
-        </button>`).join('')}
+  // Layer 3: Pitfalls
+  const pitfallsHtml = Array.isArray(les.pitfalls) && les.pitfalls.length
+    ? `<div class="lesson-step-block">
+        <div class="lesson-sec-title">易错边界与反例</div>
+        <ul class="pitfall-list">${les.pitfalls.map((p) => `<li>${renderInlineMd(p)}</li>`).join('')}</ul>
       </div>`
     : '';
 
-  return `<article class="lesson-card" id="lesson-${escHtml(les.id)}" data-lesson-idx="${lidx}">
+  // Layer 4: Multi-question checks + evidence-based mastery completion bridge
+  const nextLesson = (stage.lessons || [])[lidx + 1] || null;
+  const checksHtml = checks.length
+    ? `<div class="lesson-step-block" id="checks-${escHtml(les.id)}">
+        <div class="lesson-subhead" style="margin-bottom:8px;">
+          <span class="lesson-sec-title" style="margin:0;">随堂检验 <span class="muted tabular" style="font-weight:400;">（全部答对自动标记掌握 · 当前 ${mastery.passedCount}/${checks.length}）</span></span>
+          <div style="display:flex;gap:10px;align-items:center;">
+            ${!mastery.isMastered
+              ? `<button type="button" class="btn-link-inline muted" data-manual-master="${escHtml(les.id)}">已熟知？直接标为掌握</button>`
+              : ''}
+            ${mastery.answeredCount > 0 || mastery.manualMastered
+              ? `<button type="button" class="btn-link-inline muted" data-reset-lesson="${escHtml(les.id)}">重置自测</button>`
+              : ''}
+          </div>
+        </div>
+        <div class="lesson-checks-list">
+          ${checks.map((ck, qi) => {
+            const chosen = mastery.ansMap[qi];
+            const hasAns = chosen !== undefined && chosen !== null;
+            return `<div class="lesson-check-item">
+              <div class="lesson-check-q"><span class="tabular muted">${qi + 1}.</span> ${renderInlineMd(ck.q || '')}</div>
+              <div class="opt-list">
+                ${(ck.choices || []).map((c, ci) => {
+                  let cls = 'opt-btn';
+                  if (hasAns) {
+                    if (ci === ck.correct) cls += Number(chosen) === ci ? ' selected-ok' : ' reveal-ok';
+                    else if (ci === Number(chosen)) cls += ' selected-bad';
+                  }
+                  const letter = String.fromCharCode(65 + ci);
+                  return `<button type="button" class="${cls}" data-mc-lesson="${escHtml(les.id)}" data-mc-qidx="${qi}" data-mc-choice="${ci}">
+                    <span class="opt-key">${letter}</span>
+                    <span>${renderInlineMd(c)}</span>
+                  </button>`;
+                }).join('')}
+              </div>
+              ${hasAns
+                ? `<div class="disc-panel"><strong>${Number(chosen) === ck.correct ? '正确' : '解析'}：</strong>${renderInlineMd(ck.explain || '')}</div>`
+                : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        ${mastery.isMastered
+          ? `<div class="lesson-mastered-bar">
+              <span><strong>✓ 本节已掌握</strong>${mastery.allPassed ? '（随堂检验全部通过）' : '（已手动标记掌握）'}</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${lessonQids.length ? `<button type="button" class="btn btn-sm btn-accent" data-goto-lesson-quiz="${escHtml(les.id)}">练本节关联真题 (${lessonQids.length}题) →</button>` : ''}
+                ${nextLesson ? `<button type="button" class="btn btn-sm" data-scroll-lesson="${escHtml(nextLesson.id)}">下一节 →</button>` : ''}
+              </div>
+            </div>`
+          : ''}
+      </div>`
+    : '';
+
+  return `<article class="lesson-card ${mastery.isMastered ? 'is-mastered' : ''}" id="lesson-${escHtml(les.id)}" data-lesson-idx="${lidx}">
     <div class="lesson-head">
-      <div style="min-width:0;">
-        <span class="tag tag-dark tabular">L${escHtml(stage.code)}.${lidx + 1}</span>
-        <strong style="margin-left:6px;">${escHtml(les.title || '')}</strong>
+      <div style="min-width:0;flex:1;">
+        <div class="lesson-title-line">
+          <span class="tag tag-dark tabular">L${escHtml(stage.code)}.${lidx + 1}</span>
+          <strong>${escHtml(les.title || '')}</strong>
+        </div>
+        ${tbInlineHtml}
       </div>
-      <button type="button" class="btn btn-sm ${rec.completed ? 'btn-ok' : ''}" data-complete-lesson="${escHtml(les.id)}">
-        ${rec.completed ? '✓ 已通关' : '标记通关'}
-      </button>
+      <div style="flex-shrink:0;">${statusBadgeHtml}</div>
     </div>
-    ${tbSecHtml}
     <div class="lesson-body">
-      <div class="lesson-step-block">
-        <div class="lesson-step-label">01 // 考纲与大白话核心</div>
-        ${les.why_exam ? `<p style="margin:4px 0;"><strong>为什么必考：</strong>${renderInlineMd(les.why_exam)}</p>` : ''}
-        ${les.core_idea ? `<p style="margin:4px 0;"><strong>大白话核心：</strong>${renderInlineMd(les.core_idea)}</p>` : ''}
-        ${pitfallsHtml ? `<div style="margin-top:6px;"><strong>高频避坑：</strong>${pitfallsHtml}</div>` : ''}
-      </div>
+      ${knowledgeHtml}
       ${exHtml}
-      ${mcHtml}
+      ${pitfallsHtml}
+      ${checksHtml}
     </div>
   </article>`;
 }
@@ -1003,12 +1199,17 @@ function updateSingleLessonCard(lid) {
   if (existing) {
     existing.outerHTML = renderLessonCardHtml(stage, lessons[lidx], lidx);
   }
-  // Update active stage rail badge
-  const done = lessons.filter((l) => app.state.lessons[l.id]?.completed).length;
+  const done = lessons.filter((l) => getLessonMastery(l).isMastered).length;
   const pill = document.querySelector(`.stage-pill[data-stage-idx="${activeIdx}"] .stage-pill-prog`);
   if (pill) {
     pill.textContent = `${done}/${lessons.length}`;
     pill.classList.toggle('done', lessons.length > 0 && done === lessons.length);
+  }
+  const progEl = document.getElementById('stageSummaryProg');
+  if (progEl) {
+    const linkedIds = stage.linked_question_ids || [];
+    const qOk = linkedIds.filter((qid) => app.state.questions[qid]?.isRight === true).length;
+    progEl.textContent = `课时掌握 ${done}/${lessons.length} · 关联真题 ${qOk}/${linkedIds.length}`;
   }
 }
 
@@ -1031,7 +1232,7 @@ function renderCurriculum() {
       const code = st.code || String(idx).padStart(2, '0');
       const shortName = STAGE_SHORT_NAMES[code] || String(st.title || '').split(/[：:]/)[0].slice(0, 5);
       const ls = st.lessons || [];
-      const done = ls.filter((l) => app.state.lessons[l.id]?.completed).length;
+      const done = ls.filter((l) => getLessonMastery(l).isMastered).length;
       const allDone = ls.length > 0 && done === ls.length;
       return `<button type="button" class="stage-pill ${idx === activeIdx ? 'active' : ''}" data-stage-idx="${idx}" title="${escHtml(st.chapter_range || st.title || '')}">
         <span class="stage-pill-code tabular">${escHtml(code)}</span>
@@ -1042,28 +1243,20 @@ function renderCurriculum() {
     })
     .join('');
 
-  const tbChips = (stage.textbook_refs || []).map((r) => renderPdfChip(r)).join('');
-  const slideChips = (stage.slide_refs || []).map((r) => renderPdfChip(r)).join('');
+  const tbChips = (stage.textbook_refs || []).map((r) => renderPdfChip({ ...r, label: shortenRefLabel(r) })).join('');
+  const slideChips = (stage.slide_refs || []).map((r) => renderPdfChip({ ...r, label: shortenRefLabel(r) })).join('');
   const vizBtns = (stage.visualizer_ids || [])
     .map((vid) => {
       const meta = VISUALIZERS.find((v) => v.id === vid);
-      return `<button type="button" class="btn btn-sm" data-open-viz="${escHtml(vid)}">图解：${escHtml(meta ? meta.title.split('：')[0].slice(0, 12) : vid)}</button>`;
+      return `<button type="button" class="btn btn-sm" data-open-viz="${escHtml(vid)}">${escHtml(meta ? meta.title.split('：')[0].slice(0, 14) : vid)}</button>`;
     })
     .join('');
+  const refTotal = (stage.textbook_refs?.length || 0) + (stage.slide_refs?.length || 0) + (stage.visualizer_ids?.length || 0);
 
   const linkedIds = stage.linked_question_ids || [];
+  const stLessonsDone = lessons.filter((l) => getLessonMastery(l).isMastered).length;
+  const stQRight = linkedIds.filter((qid) => app.state.questions[qid]?.isRight === true).length;
   const lessonsHtml = lessons.map((les, lidx) => renderLessonCardHtml(stage, les, lidx)).join('');
-  const tbFile = app.data.toc?.pdf_file || 'pdfs/textbook/C++程序设计基础教程_李青.pdf';
-  const mapRowsHtml = stages.map((st, idx) => {
-    const firstPage = st.textbook_refs?.[0]?.page || 1;
-    const isCur = idx === activeIdx;
-    return `<tr class="${isCur ? 'is-active' : ''}">
-      <td class="tabular"><button type="button" class="btn btn-sm ${isCur ? 'btn-accent' : ''}" data-stage-idx="${idx}">S${escHtml(st.code)} ${escHtml(STAGE_SHORT_NAMES[st.code] || '')}</button></td>
-      <td>${escHtml(st.chapter_range || st.chapter_short || '')}</td>
-      <td class="muted">${escHtml(st.chapter_scope_note || '')}</td>
-      <td class="tabular"><button type="button" class="btn btn-sm pdf-chip" data-pdf-file="${escHtml(tbFile)}" data-pdf-page="${firstPage}" data-pdf-printed-page="${firstPage}" data-pdf-label="${escHtml(`李青 P.${firstPage} · Stage ${st.code}`)}">P.${firstPage}</button></td>
-    </tr>`;
-  }).join('');
 
   pane.innerHTML = `
     <div class="stage-rail" id="stageRail" role="tablist" aria-label="8关课程导航">${railHtml}</div>
@@ -1072,33 +1265,26 @@ function renderCurriculum() {
       <div class="stage-summary-head">
         <div style="min-width:0;">
           <div class="tag-row" style="margin-bottom:4px;">
-            <span class="tag tag-accent tabular">STAGE ${escHtml(stage.code)}</span>
+            <span class="tag tag-accent tabular">Stage ${escHtml(stage.code)}</span>
             ${stage.chapter_range ? `<span class="tag tag-chapter">${escHtml(stage.chapter_range)}</span>` : ''}
-            <span class="tag tabular">${escHtml(stage.exam_weight || '')}</span>
+            <span class="tag tabular" id="stageSummaryProg">课时掌握 ${stLessonsDone}/${lessons.length} · 关联真题 ${stQRight}/${linkedIds.length}</span>
           </div>
           <h2 class="card-title">${escHtml(stage.title || '')}</h2>
         </div>
         <button type="button" class="btn btn-accent btn-sm" data-goto-stage-quiz="${activeIdx}" ${linkedIds.length ? '' : 'disabled'}>
-          直通真题 (${linkedIds.length}题) →
+          刷本关真题 (${linkedIds.length}题) →
         </button>
       </div>
       <p class="stage-goal">${renderInlineMd(stage.goal || '')}</p>
-      <details class="stage-refs-details" ${window.innerWidth >= 900 ? 'open' : ''}>
-        <summary class="stage-refs-summary">原书精读 · 对应课件 · 交互图解快捷入口</summary>
+      <details class="stage-refs-details">
+        <summary class="stage-refs-summary">查阅本关原书 · 课件 · 交互图解（共 ${refTotal} 项，按需展开）</summary>
         <div class="stage-refs-body">
-          ${stage.chapter_scope_note ? `<div class="stage-scope-note">${escHtml(stage.chapter_scope_note)} <button type="button" class="btn-link-inline" data-open-toc-stage="${escHtml(stage.code)}">在原书目录中查看本关章节 →</button></div>` : ''}
-          ${tbChips ? `<div class="ref-line"><span class="ref-lbl">原书</span><div>${tbChips}</div></div>` : ''}
-          ${slideChips ? `<div class="ref-line"><span class="ref-lbl">课件</span><div>${slideChips}</div></div>` : ''}
-          ${vizBtns ? `<div class="ref-line"><span class="ref-lbl">实验</span><div style="display:flex;flex-wrap:wrap;gap:6px;">${vizBtns}</div></div>` : ''}
-        </div>
-      </details>
-      <details class="toc-map-details">
-        <summary class="stage-refs-summary">查看「课本第 1–15 章 ↔ 8 关冲刺课程」总对照表</summary>
-        <div class="toc-map-wrap">
-          <table class="toc-map-table">
-            <thead><tr><th>冲刺关卡</th><th>对应李青教材章节</th><th>覆盖与跨章说明</th><th>原书</th></tr></thead>
-            <tbody>${mapRowsHtml}</tbody>
-          </table>
+          ${tbChips ? `<div class="ref-line"><span class="ref-lbl">原书</span><div class="ref-chips-wrap">${tbChips}</div></div>` : ''}
+          ${slideChips ? `<div class="ref-line"><span class="ref-lbl">课件</span><div class="ref-chips-wrap">${slideChips}</div></div>` : ''}
+          ${vizBtns ? `<div class="ref-line"><span class="ref-lbl">图解</span><div class="ref-chips-wrap">${vizBtns}</div></div>` : ''}
+          <div style="margin-top:2px;">
+            <button type="button" class="btn-link-inline" style="margin-left:0;" data-open-toc-stage="${escHtml(stage.code)}">在原书目录中定位本关全部章节 →</button>
+          </div>
         </div>
       </details>
     </div>
@@ -1107,7 +1293,7 @@ function renderCurriculum() {
 
     <div class="card">
       <div class="card-hdr">
-        <h3 class="card-title">04 // 本关直通真题 (${linkedIds.length} 道)</h3>
+        <h3 class="card-title">本关关联真题（共 ${linkedIds.length} 题 · 已掌握 ${stQRight} 题）</h3>
         <button type="button" class="btn btn-primary btn-sm" data-goto-stage-quiz="${activeIdx}" ${linkedIds.length ? '' : 'disabled'}>
           集中刷本关真题 →
         </button>
@@ -1124,11 +1310,53 @@ function renderCurriculum() {
     </div>
   `;
 
-  // Auto scroll active stage pill cleanly into horizontal rail
   const activePill = pane.querySelector('.stage-pill.active');
   if (activePill && typeof activePill.scrollIntoView === 'function') {
     activePill.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
   }
+}
+
+async function runLessonWorkedExampleCpp(lid) {
+  const stages = app.data.curriculum?.stages || [];
+  let targetLes = null;
+  for (const st of stages) {
+    const found = (st.lessons || []).find((l) => l.id === lid);
+    if (found) { targetLes = found; break; }
+  }
+  const code = targetLes?.worked_example?.code_raw;
+  if (!code) return;
+  const cur = app.ui.lessonOpen[lid] || { topicIdx: 0, showAllTopics: false, example: true, stepIdx: 0 };
+  app.ui.lessonOpen[lid] = { ...cur, example: true, cppRun: { running: true, isUserCode: false } };
+  updateSingleLessonCard(lid);
+  try {
+    const resp = await fetch('./api/run_cpp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, stdin: targetLes.worked_example.cpp_stdin || '' }),
+    });
+    const data = await resp.json();
+    app.ui.lessonOpen[lid] = {
+      ...app.ui.lessonOpen[lid],
+      cppRun: {
+        running: false,
+        compiled: Boolean(data.compiled),
+        stdout: data.stdout || '',
+        stderr: data.stderr || '',
+        compileStderr: data.compile_stderr || '',
+        exitCode: data.run_exit_code ?? data.exit_code ?? 0,
+        elapsedMs: data.elapsed_ms,
+        compiler: data.compiler || 'g++',
+        error: data.error || '',
+        isUserCode: false,
+      },
+    };
+  } catch (err) {
+    app.ui.lessonOpen[lid] = {
+      ...app.ui.lessonOpen[lid],
+      cppRun: { running: false, compiled: false, error: `本机运行请求失败：${err?.message || err}`, isUserCode: false },
+    };
+  }
+  updateSingleLessonCard(lid);
 }
 
 function bindCurriculumDelegation() {
@@ -1143,10 +1371,72 @@ function bindCurriculumDelegation() {
       return;
     }
 
+    const topicBtn = e.target.closest('[data-lesson-topic]');
+    if (topicBtn) {
+      const lid = topicBtn.dataset.lessonTopic;
+      const tidx = Math.max(0, Number(topicBtn.dataset.topicIdx) || 0);
+      const cur = app.ui.lessonOpen[lid] || { topicIdx: 0, showAllTopics: false, example: false, stepIdx: 0 };
+      app.ui.lessonOpen[lid] = { ...cur, topicIdx: tidx, showAllTopics: false };
+      updateSingleLessonCard(lid);
+      return;
+    }
+
+    const allTopicsBtn = e.target.closest('[data-toggle-all-topics]');
+    if (allTopicsBtn) {
+      const lid = allTopicsBtn.dataset.toggleAllTopics;
+      const cur = app.ui.lessonOpen[lid] || { topicIdx: 0, showAllTopics: false, example: false, stepIdx: 0 };
+      app.ui.lessonOpen[lid] = { ...cur, showAllTopics: !cur.showAllTopics };
+      updateSingleLessonCard(lid);
+      return;
+    }
+
+    const copyTopicBtn = e.target.closest('[data-copy-topic-code]');
+    if (copyTopicBtn) {
+      const lid = copyTopicBtn.dataset.copyTopicCode;
+      const tidx = Number(copyTopicBtn.dataset.topicIdx) || 0;
+      const stages = app.data.curriculum?.stages || [];
+      for (const st of stages) {
+        const les = (st.lessons || []).find((l) => l.id === lid);
+        if (les?.topics?.[tidx]?.code) { copyText(les.topics[tidx].code); break; }
+      }
+      return;
+    }
+
+    const copyWeBtn = e.target.closest('[data-copy-lesson-we]');
+    if (copyWeBtn) {
+      const lid = copyWeBtn.dataset.copyLessonWe;
+      const stages = app.data.curriculum?.stages || [];
+      for (const st of stages) {
+        const les = (st.lessons || []).find((l) => l.id === lid);
+        if (les?.worked_example?.code_raw) { copyText(les.worked_example.code_raw); break; }
+      }
+      return;
+    }
+
+    const runCppBtn = e.target.closest('[data-run-lesson-cpp]');
+    if (runCppBtn) {
+      runLessonWorkedExampleCpp(runCppBtn.dataset.runLessonCpp);
+      return;
+    }
+
+    const scrollChecksBtn = e.target.closest('[data-scroll-checks]');
+    if (scrollChecksBtn) {
+      const target = document.getElementById(`checks-${scrollChecksBtn.dataset.scrollChecks}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const scrollLessonBtn = e.target.closest('[data-scroll-lesson]');
+    if (scrollLessonBtn) {
+      const target = document.getElementById(`lesson-${scrollLessonBtn.dataset.scrollLesson}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
     const exBtn = e.target.closest('[data-toggle-example]');
     if (exBtn) {
       const lid = exBtn.dataset.toggleExample;
-      const cur = app.ui.lessonOpen[lid] || { example: false, stepIdx: 0 };
+      const cur = app.ui.lessonOpen[lid] || { topicIdx: 0, showAllTopics: false, example: false, stepIdx: 0 };
       app.ui.lessonOpen[lid] = { ...cur, example: !cur.example };
       updateSingleLessonCard(lid);
       return;
@@ -1156,7 +1446,7 @@ function bindCurriculumDelegation() {
     if (walkBtn) {
       const lid = walkBtn.dataset.walkLesson;
       const dir = Number(walkBtn.dataset.walkDir) || 0;
-      const cur = app.ui.lessonOpen[lid] || { example: true, stepIdx: 0 };
+      const cur = app.ui.lessonOpen[lid] || { topicIdx: 0, showAllTopics: false, example: true, stepIdx: 0 };
       app.ui.lessonOpen[lid] = { ...cur, example: true, stepIdx: Math.max(0, (cur.stepIdx || 0) + dir) };
       updateSingleLessonCard(lid);
       return;
@@ -1165,21 +1455,53 @@ function bindCurriculumDelegation() {
     const mcBtn = e.target.closest('[data-mc-lesson]');
     if (mcBtn) {
       const lid = mcBtn.dataset.mcLesson;
+      const qi = Number(mcBtn.dataset.mcQidx) || 0;
       const ci = Number(mcBtn.dataset.mcChoice);
       const prev = app.state.lessons[lid] || {};
-      app.state.lessons[lid] = { ...prev, miniChoice: ci, updatedAt: Date.now() };
+      const nextChecks = { ...(prev.checks || {}) };
+      if (nextChecks[0] === undefined && prev.miniChoice !== undefined && prev.miniChoice !== null) {
+        nextChecks[0] = prev.miniChoice;
+      }
+      nextChecks[qi] = ci;
+      const stages = app.data.curriculum?.stages || [];
+      let lesObj = null;
+      for (const st of stages) {
+        const f = (st.lessons || []).find((l) => l.id === lid);
+        if (f) { lesObj = f; break; }
+      }
+      const allChecks = getLessonChecks(lesObj);
+      const allPassed = allChecks.length > 0 && allChecks.every((ck, i) => Number(nextChecks[i]) === Number(ck.correct));
+      app.state.lessons[lid] = {
+        ...prev,
+        checks: nextChecks,
+        miniChoice: nextChecks[0],
+        completed: allPassed || Boolean(prev.manualMastered),
+        updatedAt: Date.now(),
+      };
       markStateChanged(true);
       updateSingleLessonCard(lid);
+      if (allPassed) showToast('随堂检验全部通过，本节已自动标记为「已掌握」');
       return;
     }
 
-    const doneBtn = e.target.closest('[data-complete-lesson]');
-    if (doneBtn) {
-      const lid = doneBtn.dataset.completeLesson;
+    const manualMasterBtn = e.target.closest('[data-manual-master]');
+    if (manualMasterBtn) {
+      const lid = manualMasterBtn.dataset.manualMaster;
       const prev = app.state.lessons[lid] || {};
-      app.state.lessons[lid] = { ...prev, completed: !prev.completed, updatedAt: Date.now() };
+      app.state.lessons[lid] = { ...prev, manualMastered: true, completed: true, updatedAt: Date.now() };
       markStateChanged(true);
       updateSingleLessonCard(lid);
+      showToast('已标记为掌握');
+      return;
+    }
+
+    const resetLesBtn = e.target.closest('[data-reset-lesson]');
+    if (resetLesBtn) {
+      const lid = resetLesBtn.dataset.resetLesson;
+      app.state.lessons[lid] = { checks: {}, miniChoice: null, manualMastered: false, completed: false, updatedAt: Date.now() };
+      markStateChanged(true);
+      updateSingleLessonCard(lid);
+      showToast('已重置本节自测状态');
       return;
     }
 
@@ -1204,6 +1526,31 @@ function bindCurriculumDelegation() {
     const activeIdx = Math.min(stages.length - 1, Math.max(0, app.ui.activeStageIdx));
     const stage = stages[activeIdx];
     const linkedIds = stage?.linked_question_ids || [];
+
+    const lesQuizBtn = e.target.closest('[data-goto-lesson-quiz]');
+    if (lesQuizBtn) {
+      const lid = lesQuizBtn.dataset.gotoLessonQuiz;
+      const les = (stage?.lessons || []).find((l) => l.id === lid);
+      const qids = Array.isArray(les?.linked_question_ids) && les.linked_question_ids.length ? les.linked_question_ids : linkedIds;
+      if (qids.length) {
+        pushViewHistory(captureCurrentViewSnapshot());
+        app.ui.quizFilter = {
+          topic: 'all',
+          era: 'all',
+          qtype: 'all',
+          exam: 'all',
+          status: 'all',
+          search: '',
+          qids: qids.slice(),
+          stageLabel: `${les ? les.title.split(' ')[0] : `Stage ${stage.code}`} 关联真题`,
+        };
+        app.ui.quizMode = 'focus';
+        app.ui.quizPage = 1;
+        app.ui.quizFocusIdx = 0;
+        switchTab('quiz', { recordHistory: false });
+      }
+      return;
+    }
 
     const stageQuizBtn = e.target.closest('[data-goto-stage-quiz]');
     if (stageQuizBtn && linkedIds.length) {
@@ -1757,25 +2104,24 @@ function renderQuestionCard(q, indexNum) {
     ${interactiveHtml}
 
     <div class="disc-bar">
-      <button type="button" class="btn btn-sm disc-btn ${disc.h1 ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="h1">01 提示</button>
-      <button type="button" class="btn btn-sm disc-btn ${disc.h2 ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="h2">02 避坑</button>
-      <button type="button" class="btn btn-sm disc-btn ${showAns ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="ans">03 解析与实测</button>
-      <button type="button" class="btn btn-sm ${noteOpen || userNote ? 'active' : ''}" data-note-toggle="${escHtml(q.id)}">${userNote ? '📝 已记笔记' : '📝 笔记'}</button>
+      <button type="button" class="btn btn-sm disc-btn ${disc.h1 ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="h1">提示</button>
+      <button type="button" class="btn btn-sm disc-btn ${disc.h2 ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="h2">易错点</button>
+      <button type="button" class="btn btn-sm disc-btn ${showAns ? 'active' : ''}" data-disc-qid="${escHtml(q.id)}" data-disc-layer="ans">解析与实测</button>
     </div>
 
     ${disc.h1 ? `<div class="disc-panel disc-hint">
-      <div class="disc-panel-head"><span>01 概念提示 · HINT</span></div>
+      <div class="disc-panel-head"><span>解题提示</span></div>
       <div>${renderInlineMd(q.hint1 || (q.topics || []).join(' / ') || '结合本题涉及的类/内存规则分析。')}</div>
     </div>` : ''}
 
     ${disc.h2 ? `<div class="disc-panel disc-pitfall">
-      <div class="disc-panel-head"><span>02 思路与避坑 · PITFALL</span></div>
+      <div class="disc-panel-head"><span>易错陷阱</span></div>
       <div>${renderInlineMd(q.hint2 || '先检查对象构造/析构时机、const 修饰与指针所有权。')}</div>
     </div>` : ''}
 
     ${showAns ? `<div class="disc-panel disc-ans">
       <div class="disc-panel-head">
-        <span>03 解析与实测 · SOLUTION</span>
+        <span>参考答案与解析</span>
         ${app.ui.quizStudyMode === 'recite' ? '<span class="tag">背题模式自动展开</span>' : ''}
       </div>
       <div class="disc-sec">
@@ -1789,17 +2135,9 @@ function renderQuestionCard(q, indexNum) {
       ${cppVerifyHtml}
     </div>` : ''}
 
-    ${noteOpen ? `<div class="q-note-panel">
-      <div class="disc-sec-title">
-        <span>我的错因 / 心得笔记（自动云端同步）</span>
-        <button type="button" class="btn btn-sm" data-note-save="${escHtml(q.id)}">保存笔记</button>
-      </div>
-      <textarea class="q-note-textarea" data-note-input="${escHtml(q.id)}" placeholder="记下你为什么做错、易混点或考场口诀...">${escHtml(userNote)}</textarea>
-    </div>` : ''}
-
     <div class="q-footer">
       <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
-        ${app.data.questionDigestMap[q.id] ? `<button type="button" class="btn btn-sm btn-digest-cta" data-open-digest="${escHtml(q.id)}" title="右侧分屏直接看本题30秒精炼考点摘录">📖 考点摘录</button>` : ''}
+        ${app.data.questionDigestMap[q.id] ? `<button type="button" class="btn btn-sm btn-digest-cta" data-open-digest="${escHtml(q.id)}" title="右侧分屏查看本题考点速查">考点速查</button>` : ''}
         ${refsHtml || '<span class="muted" style="font-size:0.8em;">暂无原书/原卷页码索引</span>'}
       </div>
       <div>${vizBtn}</div>
@@ -1943,8 +2281,8 @@ function renderQuizListOnly() {
             <div class="shortcut-item"><span>上一题 / 下一题</span><span><span class="kbd">←</span> <span class="kbd">→</span></span></div>
             <div class="shortcut-item"><span>判断题 正确 / 错误</span><span><span class="kbd">T</span>/<span class="kbd">1</span> <span class="kbd">F</span>/<span class="kbd">2</span></span></div>
             <div class="shortcut-item"><span>选择题选项</span><span><span class="kbd">A</span>-<span class="kbd">D</span></span></div>
-            <div class="shortcut-item"><span>01 提示 / 02 避坑</span><span><span class="kbd">H</span> <span class="kbd">P</span></span></div>
-            <div class="shortcut-item"><span>03 解析与实测</span><span><span class="kbd">Space</span></span></div>
+            <div class="shortcut-item"><span>提示 / 易错点</span><span><span class="kbd">H</span> <span class="kbd">P</span></span></div>
+            <div class="shortcut-item"><span>解析与实测</span><span><span class="kbd">Space</span></span></div>
             <div class="shortcut-item"><span>收藏 / 答题卡 / 重做</span><span><span class="kbd">S</span> <span class="kbd">G</span> <span class="kbd">R</span></span></div>
           </div>
         </div>`
@@ -1981,9 +2319,9 @@ function renderQuizListOnly() {
       <div class="focus-thumb-bar" id="quizFocusThumbBar" data-focus-qid="${escHtml(q.id)}">
         <button type="button" class="btn btn-sm focus-nav-btn" id="qFocusPrev" ${app.ui.quizFocusIdx <= 0 ? 'disabled' : ''}>← 上题</button>
         <div class="focus-disc-cluster">
-          <button type="button" class="btn btn-sm disc-btn ${disc.h1 ? 'active' : ''}" data-thumb-disc="h1">01提示</button>
-          <button type="button" class="btn btn-sm disc-btn ${disc.h2 ? 'active' : ''}" data-thumb-disc="h2">02避坑</button>
-          <button type="button" class="btn btn-sm disc-btn ${showAns ? 'active' : ''}" data-thumb-disc="ans">03解析</button>
+          <button type="button" class="btn btn-sm disc-btn ${disc.h1 ? 'active' : ''}" data-thumb-disc="h1">提示</button>
+          <button type="button" class="btn btn-sm disc-btn ${disc.h2 ? 'active' : ''}" data-thumb-disc="h2">易错点</button>
+          <button type="button" class="btn btn-sm disc-btn ${showAns ? 'active' : ''}" data-thumb-disc="ans">解析</button>
         </div>
         <button type="button" class="btn btn-sm btn-primary focus-nav-btn" id="qFocusNext" ${app.ui.quizFocusIdx >= filtered.length - 1 ? 'disabled' : ''}>下题 →</button>
       </div>
@@ -3285,7 +3623,7 @@ function renderFlashcards() {
             </div>
 
             <div class="fc-card ${app.ui.fcFlipped ? 'flipped' : ''}" id="fcFlipArea" tabindex="0">
-              <div class="fc-face-tag">${app.ui.fcFlipped ? 'BACK // 答案与考点解析' : 'FRONT // 点击翻面 · 左右滑动切卡'}</div>
+              <div class="fc-face-tag">${app.ui.fcFlipped ? '答案与解析' : '问题面 · 点击翻面'}</div>
               <div class="fc-body">
                 ${app.ui.fcFlipped
                   ? (card.back_html || card.back || '')
@@ -3528,8 +3866,37 @@ function renderSync() {
   const starQ = qs.filter((q) => app.state.questions[q.id]?.starred).length;
   const fcs = app.data.flashcards || [];
   const goodFc = fcs.filter((c) => app.state.flashcards[c.id]?.status === 'good').length;
-  const doneChk = SPRINT_CHECKLIST.filter((c) => app.state.checklist[c.id]?.done).length;
-  const noteText = app.state.notes?.general?.text || '';
+
+  const stages = app.data.curriculum?.stages || [];
+  let totalLes = 0;
+  let masteredLes = 0;
+  const stageDiagRows = stages.map((st, idx) => {
+    const ls = st.lessons || [];
+    totalLes += ls.length;
+    const lesOk = ls.filter((l) => getLessonMastery(l).isMastered).length;
+    masteredLes += lesOk;
+    const qids = st.linked_question_ids || [];
+    const qDone = qids.filter((id) => app.state.questions[id]?.done).length;
+    const qRight = qids.filter((id) => app.state.questions[id]?.isRight === true).length;
+    const qWrong = qids.filter((id) => app.state.questions[id]?.wrong).length;
+    const sn = STAGE_SHORT_NAMES[st.code] || st.code;
+    let actionBtn = '';
+    if (qWrong > 0) {
+      actionBtn = `<button type="button" class="btn btn-sm btn-bad" data-diag-wrong="${idx}">消灭错题 (${qWrong})</button>`;
+    } else if (lesOk < ls.length) {
+      actionBtn = `<button type="button" class="btn btn-sm" data-diag-study="${idx}">继续学讲义</button>`;
+    } else if (qDone < qids.length) {
+      actionBtn = `<button type="button" class="btn btn-sm btn-primary" data-diag-todo="${idx}">刷未做 (${qids.length - qDone})</button>`;
+    } else {
+      actionBtn = `<span class="tag tag-ok">已达标</span>`;
+    }
+    return `<tr>
+      <td><strong>S${escHtml(st.code)} ${escHtml(sn)}</strong> <span class="muted tabular" style="font-size:0.84em;">${escHtml(st.chapter_short || '')}</span></td>
+      <td class="tabular">${lesOk}/${ls.length} 节</td>
+      <td class="tabular">${qRight}/${qids.length} 题${qWrong > 0 ? ` <span style="color:var(--bad);font-weight:700;">(错${qWrong})</span>` : ''}</td>
+      <td style="text-align:right;">${actionBtn}</td>
+    </tr>`;
+  }).join('');
 
   const devRows = app.devices.length
     ? app.devices.map((d) => `
@@ -3547,14 +3914,14 @@ function renderSync() {
         <div class="kpi-sub">错题 ${wrongQ} · 收藏 ${starQ}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">闪卡掌握</div>
-        <div class="kpi-val">${goodFc}/${fcs.length || 111}</div>
-        <div class="kpi-sub">Anki 核心概念库</div>
+        <div class="kpi-label">课程掌握</div>
+        <div class="kpi-val">${masteredLes}/${totalLes || 16}</div>
+        <div class="kpi-sub">随堂检验自动记录</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">7日冲刺清单</div>
-        <div class="kpi-val">${doneChk}/${SPRINT_CHECKLIST.length}</div>
-        <div class="kpi-sub">考前高投入产出比</div>
+        <div class="kpi-label">闪卡掌握</div>
+        <div class="kpi-val">${goodFc}/${fcs.length || 111}</div>
+        <div class="kpi-sub">核心概念与代码卡</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">同步状态</div>
@@ -3564,6 +3931,19 @@ function renderSync() {
     </div>
 
     <div class="card card-strict">
+      <div class="card-hdr">
+        <h3 class="card-title">各关掌握度与薄弱项概览</h3>
+        <span class="muted" style="font-size:0.82em;">根据课程自测与真题记录自动汇总</span>
+      </div>
+      <div class="table-wrap">
+        <table class="stage-diag-table">
+          <thead><tr><th>模块</th><th>讲义掌握</th><th>关联真题</th><th style="text-align:right;">建议动作</th></tr></thead>
+          <tbody>${stageDiagRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-hdr">
         <h3 class="card-title">设备标识与服务端双向同步</h3>
         <button type="button" class="btn btn-sm btn-accent" id="btnSyncNow">立即双向同步</button>
@@ -3591,29 +3971,7 @@ function renderSync() {
     </div>
 
     <div class="card">
-      <h3 class="card-title" style="margin-bottom:10px;">7 日期末冲刺打卡（自动三端同步）</h3>
-      ${SPRINT_CHECKLIST.map((item) => {
-        const done = Boolean(app.state.checklist[item.id]?.done);
-        return `<div class="chk-item ${done ? 'done' : ''}" data-chk-id="${item.id}">
-          <div class="chk-box">${done ? '✓' : ''}</div>
-          <div>
-            <div style="font-size:0.76em;font-weight:800;color:var(--accent);">${escHtml(item.phase)}</div>
-            <div class="chk-text">${escHtml(item.text)}</div>
-          </div>
-        </div>`;
-      }).join('')}
-    </div>
-
-    <div class="card">
-      <div class="card-hdr">
-        <h3 class="card-title">个人考前错题/速记便签（自动同步）</h3>
-        <button type="button" class="btn btn-sm" id="btnSaveNote">保存便签</button>
-      </div>
-      <textarea id="syncNoteInput" class="f-textarea" rows="4" placeholder="记录自己的薄弱点、考前必看公式或错题编号...">${escHtml(noteText)}</textarea>
-    </div>
-
-    <div class="card">
-      <h3 class="card-title" style="margin-bottom:10px;">离线 JSON 备份与恢复兜底</h3>
+      <h3 class="card-title" style="margin-bottom:10px;">离线 JSON 备份与恢复</h3>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
         <button type="button" class="btn btn-sm" id="btnExportJson">导出进度 JSON</button>
         <label class="btn btn-sm" style="cursor:pointer;">
@@ -3624,6 +3982,38 @@ function renderSync() {
       </div>
     </div>
   `;
+
+  pane.querySelectorAll('[data-diag-study]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pushViewHistory(captureCurrentViewSnapshot());
+      app.ui.activeStageIdx = Number(btn.dataset.diagStudy) || 0;
+      switchTab('curriculum', { recordHistory: false });
+    });
+  });
+
+  pane.querySelectorAll('[data-diag-wrong], [data-diag-todo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const isWrong = btn.hasAttribute('data-diag-wrong');
+      const idx = Number(isWrong ? btn.dataset.diagWrong : btn.dataset.diagTodo) || 0;
+      const st = stages[idx];
+      if (!st?.linked_question_ids?.length) return;
+      pushViewHistory(captureCurrentViewSnapshot());
+      app.ui.quizFilter = {
+        topic: 'all',
+        era: 'all',
+        qtype: 'all',
+        exam: 'all',
+        status: isWrong ? 'wrong' : 'todo',
+        search: '',
+        qids: st.linked_question_ids.slice(),
+        stageLabel: `Stage ${st.code} ${isWrong ? '错题' : '未做题'}`,
+      };
+      app.ui.quizMode = 'focus';
+      app.ui.quizPage = 1;
+      app.ui.quizFocusIdx = 0;
+      switchTab('quiz', { recordHistory: false });
+    });
+  });
 
   document.getElementById('btnSyncNow')?.addEventListener('click', () => pushProgressToServer(true));
 
@@ -3644,28 +4034,6 @@ function renderSync() {
     updateSyncUI();
     pushProgressToServer(true);
   });
-
-  pane.querySelectorAll('[data-chk-id]').forEach((el) => {
-    el.addEventListener('click', () => {
-      const cid = el.dataset.chkId;
-      const prev = app.state.checklist[cid]?.done;
-      app.state.checklist[cid] = { done: !prev, updatedAt: Date.now() };
-      markStateChanged(true);
-      renderSync();
-    });
-  });
-
-  const noteEl = document.getElementById('syncNoteInput');
-  const saveNote = () => {
-    if (!noteEl) return;
-    app.state.notes.general = { text: noteEl.value, updatedAt: Date.now() };
-    markStateChanged(true);
-  };
-  document.getElementById('btnSaveNote')?.addEventListener('click', () => {
-    saveNote();
-    showToast('便签已保存');
-  });
-  noteEl?.addEventListener('blur', saveNote);
 
   document.getElementById('btnExportJson')?.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify({ deviceId: app.deviceId, state: app.state }, null, 2)], { type: 'application/json' });
@@ -3697,7 +4065,7 @@ function renderSync() {
   });
 
   document.getElementById('btnResetState')?.addEventListener('click', () => {
-    if (!window.confirm('确定清空本机刷题、闪卡和打卡进度吗？（建议先导出 JSON 备份）')) return;
+    if (!window.confirm('确定清空本机刷题、课程和闪卡进度吗？（建议先导出 JSON 备份）')) return;
     app.state = createEmptyState();
     markStateChanged(true);
     applyThemeAndFont();

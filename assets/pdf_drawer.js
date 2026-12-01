@@ -170,8 +170,8 @@ function syncDrawerTabUI() {
 
   if (isDigest && state.digestPayload) {
     const d = state.digestPayload.digest;
-    if (els.infoLabel) els.infoLabel.textContent = d.title || '核心考点摘录';
-    if (els.subLabel) els.subLabel.textContent = `Stage ${d.stage || '--'} · 30秒核心摘录 · 点右上角切原书PDF`;
+    if (els.infoLabel) els.infoLabel.textContent = d.title || '考点速查';
+    if (els.subLabel) els.subLabel.textContent = `Stage ${d.stage || '--'} · 考点速查 · 右上角可切原书PDF`;
   }
 }
 
@@ -190,42 +190,42 @@ function renderDigestView() {
 
   const refsHtml = refs.map((r, idx) => {
     const isExam = r.kind === 'exam' || String(r.file || '').includes('/exams/');
-    const icon = isExam ? '📝' : (String(r.file || '').includes('/slides/') ? '📑' : '📖');
-    return `<button type="button" class="btn btn-sm" data-digest-open-pdf="${idx}">${icon} ${escHtml(r.label || getFileName(r.file))}</button>`;
+    const prefix = isExam ? '原卷' : (String(r.file || '').includes('/slides/') ? '课件' : '原书');
+    return `<button type="button" class="btn btn-sm" data-digest-open-pdf="${idx}">${prefix} · ${escHtml(r.label || getFileName(r.file))}</button>`;
   }).join('');
 
   els.digestView.innerHTML = `
     <div class="digest-card">
-      <div class="digest-kicker tabular">CORE DIGEST // STAGE ${escHtml(d.stage || '--')}${payload.qid ? ` · ${escHtml(payload.qid)}` : ''}</div>
+      <div class="digest-kicker tabular">Stage ${escHtml(d.stage || '--')} · 考点速查${payload.qid ? ` · ${escHtml(payload.qid)}` : ''}</div>
       <h3 class="digest-title">${escHtml(d.title)}</h3>
 
       ${payload.applyTip ? `<div class="digest-apply-box">
-        <strong>🎯 套用到本题：</strong>${renderInlineMdLight(payload.applyTip)}
+        <strong>本题切入点：</strong>${renderInlineMdLight(payload.applyTip)}
       </div>` : ''}
 
-      <div class="digest-sec-lbl">01 一句话人话理解</div>
+      <div class="digest-sec-lbl">核心定义</div>
       <div class="digest-oneliner">${renderInlineMdLight(d.one_liner || '')}</div>
 
-      ${rules.length ? `<div class="digest-sec-lbl">02 考场死记规则</div>
+      ${rules.length ? `<div class="digest-sec-lbl">关键规则</div>
       <ul class="digest-rules">
         ${rules.map((r) => `<li>${renderInlineMdLight(r)}</li>`).join('')}
       </ul>` : ''}
 
-      ${d.mini_code ? `<div class="digest-sec-lbl">03 极简核心代码</div>
+      ${d.mini_code ? `<div class="digest-sec-lbl">标准代码范式</div>
       <pre class="digest-code"><code>${escHtml(d.mini_code)}</code></pre>` : ''}
 
       <button type="button" class="btn btn-sm ${payload.deepOpen ? 'btn-primary' : ''} digest-deep-toggle" data-digest-deep="1">
-        ${payload.deepOpen ? '▲ 收起完整原理与正误对比' : '▼ 没懂？展开完整原理与正误对比'}
+        ${payload.deepOpen ? '收起底层机制与正误对比' : '展开底层机制与正误对比'}
       </button>
 
       ${payload.deepOpen ? `<div class="digest-deep-panel">
         ${d.deep_principle ? `<div>
-          <div class="digest-sec-lbl" style="margin-top:0;">完整底层原理与考法拆解</div>
+          <div class="digest-sec-lbl" style="margin-top:0;">底层机制与编译行为</div>
           <div class="digest-principle">${renderInlineMdLight(d.deep_principle)}</div>
         </div>` : ''}
 
         ${cmp ? `<div>
-          <div class="digest-sec-lbl" style="margin-top:0;">正误写法直观对比</div>
+          <div class="digest-sec-lbl" style="margin-top:0;">正误写法对比</div>
           <div class="digest-compare-grid">
             <div class="digest-cmp-box is-good">
               <div class="digest-cmp-tag">✓ 正确写法 / 结论</div>
@@ -241,14 +241,14 @@ function renderDigestView() {
 
         ${vizId && typeof state.mountVisualizer === 'function' ? `<div>
           <button type="button" class="btn btn-sm ${payload.vizOpen ? 'btn-primary' : ''}" data-digest-viz="1">
-            ${payload.vizOpen ? '收起交互图解' : '⚡ 呼出本考点交互图解'}
+            ${payload.vizOpen ? '收起交互图解' : '打开交互图解'}
           </button>
           ${payload.vizOpen ? `<div class="digest-inline-viz" id="digestInlineVizMount"></div>` : ''}
         </div>` : ''}
       </div>` : ''}
 
       ${refsHtml ? `<div class="digest-foot-refs">
-        <span class="muted" style="font-size:0.78em;font-weight:700;width:100%;">需要核对原书/课件原话？点下方直达精准页码：</span>
+        <span class="muted" style="font-size:0.78em;font-weight:700;width:100%;">原书与课件定位：</span>
         ${refsHtml}
       </div>` : ''}
     </div>
